@@ -42,3 +42,9 @@ kubeconfig.*
 *.sqlite3-shm
 logs/
 *.log
+
+# Mosquitto: keep reviewed *.example / *.acl; never commit password files
+# or a local broker config with real paths
+configs/mosquitto/*.passwd
+configs/mosquitto/*.conf
+!configs/mosquitto/*.conf.example

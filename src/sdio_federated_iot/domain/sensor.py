@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 from ..common.clock import Clock
 from ..common.models import Observation, density_for_count
+from ..common.topics import local_observation
 from ..common.validation import (
     OBSERVATION_SCHEMA,
     validate_domain,
@@ -119,4 +120,30 @@ class SensorSimulator:
         )
         self._tick += 1
         self._sequence += 1
+        return observation
+
+
+class SensorService:
+    """Publishes one scripted observation per ``step`` to the local topic."""
+
+    def __init__(self, *, simulator: SensorSimulator, bus, logger) -> None:
+        self._simulator = simulator
+        self._bus = bus
+        self._logger = logger
+        self.topic = local_observation(simulator.domain_id, simulator.resource_id)
+        self.published = 0
+
+    def step(self) -> Observation:
+        observation = self._simulator.sample()
+        self._bus.publish(
+            self.topic, observation.model_dump_json().encode("utf-8"), qos=1, retain=False
+        )
+        self.published += 1
+        self._logger.emit(
+            "sensor_sample",
+            resource_id=observation.resource_id,
+            boot_id=str(observation.boot_id),
+            sequence=observation.sequence,
+            vehicle_count=observation.vehicle_count,
+        )
         return observation

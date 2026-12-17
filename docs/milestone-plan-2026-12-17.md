@@ -26,7 +26,11 @@ Summary: **the code is at roughly M3 on the edge side, but every exit condition 
 
 ### Gate 1 progress on A (2026-12-17, evidence U)
 
-Done on A, uncommitted: C1 (`route_health()`), C3 (B's keys accepted as optional/provisional, `configs/domain-b.example.yaml`), C5 (paho/autobahn pins declared, not installed), C6 (control-plane models + 15 valid / 22 malformed fixtures), plus a fix for nested `schema_` serialization. First commit `e1b4c6e` on `feat/shared-contracts`. A's `.venv` rebuilt on CPython 3.12.13 with B's paho/autobahn pins: 326 tests pass (3.14 env kept as `.venv-py314.bak`). Open: C2, C7 (B), the C6 error shape (Ubuntu), Ubuntu's wire alignment U1–U9 and the proposed `offer_seq` amendment A1. Details: `docs/contract-review-2026-12-17.md`.
+Done on A, uncommitted: C1 (`route_health()`), C3 (B's keys accepted as optional/provisional, `configs/domain-b.example.yaml`), C5 (paho/autobahn pins declared, not installed), C6 (control-plane models + 15 valid / 22 malformed fixtures), plus a fix for nested `schema_` serialization. First commit `e1b4c6e` on `feat/shared-contracts`. A's `.venv` rebuilt on CPython 3.12.13 with B's paho/autobahn pins: 326 tests pass (3.14 env kept as `.venv-py314.bak`).
+
+M1 prep on A (evidence U + single-process dry run, **not E1**): sensor/controller/light services on a bus port, `domain.local_app --bus memory` runner, JSON-lines logs (§14.3), `evaluation.phase_check` for "no invalid phase transitions", controller local-sensor timeout fix, Broker A ACLs + unverified conf template (`configs/mosquitto/`), read-only `scripts/windows/gate0-preflight.ps1`. 367 tests on 3.12. Real-clock dry runs, 90 s each, A and B configs: 90 samples, 10–11 legal transitions, no errors. Remaining for E1: B's MQTT adapter in the tree, Mosquitto on A (approval) and the 1883 decision, then 10 min per PC with management stopped.
+
+Observed 2026-12-17 ~18:15 UTC (read-only): Ubuntu now runs Crossbar on `10.174.114.82:8443` and `127.0.0.1:8443` plus its coordinator and reconciler, so its handoff's "not run" list is out of date. Open: C2, C7 (B), the C6 error shape (Ubuntu), Ubuntu's wire alignment U1–U9 and the proposed `offer_seq` amendment A1. Details: `docs/contract-review-2026-12-17.md`.
 
 ## 3. Contract reconciliation: B's handoff against A's actual code
 

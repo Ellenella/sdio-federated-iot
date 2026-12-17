@@ -52,6 +52,20 @@ A has **not** implemented A1: `ack.removal.offer_seq.invalid.json` documents tod
 | C6 | Snapshot error body | `{"code": "<sdio.error.* URI>", "message": <sanitized str|null>}` — **provisional until Ubuntu confirms**. |
 | C7 | Session change | A keeps a same-revision route **dormant** (dedup retained until its old deadline) and reactivates it only on an install from the new session; B drops everything. **Recommendation: A's behaviour.** It still stops acceptance immediately (no data flows on the old session), but avoids accepting replayed QoS-1 duplicates after reconnect. The spec's "new registration … clears ACKs and triggers reinstallation" is satisfied: the coordinator still re-offers and requires a new ACK. Needs B's agreement. |
 
+## 4a. Local-application contracts added by A (A-owned, both domains)
+
+Spec §7.1 fixes these topics but not their payloads. A owns controller and light, so these are A decisions, reviewed here so B runs the same code:
+
+| Topic | Model (`common/models.py`) | Notes |
+|---|---|---|
+| `domains/{d}/actuators/{light}/commands` | `LightCommand {light_id, next_green_seconds, mode}` | Next-green request only; no phase field (forced phase is rejected as an extra key). Light rejects out-of-range, foreign-light and non-strict payloads and keeps its schedule. Re-sent on change and every 5 s. |
+| `domains/{d}/actuators/{light}/state` | `LightState {light_id, phase, green_seconds}` | Published on every transition. |
+| `.../inputs/upstream-traffic/status` | `InputStatus {flow_uid, assignment_revision, active:false, reason}` | The shape the mapper already publishes (spec §7.4 example); now validated by the controller. |
+
+**Bus port (`common/bus.py`, proposal for C2):** `publish(topic, payload, *, qos=1, retain=False) -> None` (raises `UnavailableError` when not connected) and `async subscribe(topic, handler, *, qos=1)` that returns after SUBACK; handlers run on the owning asyncio loop. B's `mqtt_client` either matches it or gets a thin shim — A will not fork B's adapter.
+
+**Controller change (spec §7.4 compliance):** a local reading older than the reception timeout (5 s, the config's single `remote_timeout_seconds`) now counts as a missing sensor, selecting fixed timing. Before, the last local count was used indefinitely after the sensor stopped.
+
 ## 5. Tests actually run
 
 ```

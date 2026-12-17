@@ -12,7 +12,14 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from ..common.clock import Clock
-from ..common.models import Observation, RouteEnvelope
+from ..common.models import (
+    InputStatus,
+    LightCommand,
+    Observation,
+    RouteEnvelope,
+    parse_wire,
+)
+from ..common.topics import input_status, light_command, local_input, local_observation
 from ..common.validation import validate_domain, validate_flow_uid, validate_identifier
 
 
@@ -45,12 +52,16 @@ class TimingLimits:
     max_green_seconds: int = 20
     fixed_green_seconds: int | None = None
     remote_timeout_seconds: int = 5
+    # Spec §7.4: a missing local sensor selects fixed timing.  A local reading
+    # older than this (controller's monotonic reception clock) counts as missing.
+    local_timeout_seconds: int = 5
 
     def __post_init__(self) -> None:
         base = _positive_int(self.base_green_seconds, "base_green_seconds")
         minimum = _positive_int(self.min_green_seconds, "min_green_seconds")
         maximum = _positive_int(self.max_green_seconds, "max_green_seconds")
         _positive_int(self.remote_timeout_seconds, "remote_timeout_seconds")
+        _positive_int(self.local_timeout_seconds, "local_timeout_seconds")
         if not minimum <= base <= maximum:
             raise ValueError(
                 "green durations must satisfy min_green_seconds <= "
@@ -143,6 +154,7 @@ class TrafficController:
         self._policy = policy if policy is not None else TimingPolicy()
 
         self._local_reading: Observation | None = None
+        self._local_received_at: float | None = None
         self._remote_reading: Observation | None = None
         self._remote_flow_uid: str | None = None
         self._remote_revision: int | None = None
@@ -174,6 +186,9 @@ class TrafficController:
         if observation.resource_id != self._local_resource_id:
             raise ValueError("local observation resource does not match controller")
         self._local_reading = observation
+        self._local_received_at = _finite_number(
+            self._clock.monotonic(), "clock.monotonic()"
+        )
 
     def on_remote_input(self, envelope: RouteEnvelope) -> None:
         """Accept a mapped envelope from the local stable input boundary.
@@ -208,6 +223,12 @@ class TrafficController:
         """Evaluate the current decision using the monotonic reception timeout."""
 
         current = _finite_number(now, "now")
+        if self._local_reading is not None and self._local_received_at is not None:
+            if current < self._local_received_at:
+                raise ValueError("now precedes local reception on the monotonic clock")
+            if current - self._local_received_at >= self._limits.local_timeout_seconds:
+                self._local_reading = None
+                self._local_received_at = None
         remote: Observation | None = None
         if self._remote_reading is not None and self._remote_received_at is not None:
             if current < self._remote_received_at:
@@ -224,3 +245,111 @@ class TrafficController:
         self._remote_flow_uid = None
         self._remote_revision = None
         self._remote_received_at = None
+
+
+COMMAND_REFRESH_SECONDS = 5.0
+
+
+class ControllerService:
+    """Wires the controller to its local topics and commands its own light.
+
+    Subscribes to the local observation, the stable upstream input and its
+    status (spec §7.4).  Never subscribes to peer ingress and never commands
+    another domain's light.  Re-sends the current request on change and every
+    ``COMMAND_REFRESH_SECONDS`` so a restarted light recovers.
+    """
+
+    def __init__(
+        self,
+        *,
+        controller: TrafficController,
+        domain_id: str,
+        local_resource_id: str,
+        remote_slot: str,
+        controller_id: str,
+        light_id: str,
+        bus,
+        logger,
+    ) -> None:
+        self._controller = controller
+        self._light_id = light_id
+        self._bus = bus
+        self._logger = logger
+        self.observation_topic = local_observation(domain_id, local_resource_id)
+        self.input_topic = local_input(domain_id, remote_slot, controller_id)
+        self.status_topic = input_status(domain_id, remote_slot, controller_id)
+        self.command_topic = light_command(domain_id, light_id)
+        self._last_sent: Decision | None = None
+        self._last_sent_at: float | None = None
+        self._last_mode: ControllerMode | None = None
+        self.rejected_inputs = 0
+
+    async def start(self) -> None:
+        await self._bus.subscribe(self.observation_topic, self.on_observation, qos=1)
+        await self._bus.subscribe(self.input_topic, self.on_input, qos=1)
+        await self._bus.subscribe(self.status_topic, self.on_status, qos=1)
+
+    def _reject(self, kind: str, exc: Exception) -> None:
+        self.rejected_inputs += 1
+        self._logger.emit("input_rejected", level="WARNING", input=kind, reason=type(exc).__name__)
+
+    def on_observation(self, topic: str, payload: bytes) -> None:
+        try:
+            self._controller.on_local(parse_wire(Observation, payload))
+        except ValueError as exc:
+            self._reject("local", exc)
+
+    def on_input(self, topic: str, payload: bytes) -> None:
+        try:
+            envelope = parse_wire(RouteEnvelope, payload)
+            self._controller.on_remote_input(envelope)
+        except ValueError as exc:
+            self._reject("remote", exc)
+            return
+        self._logger.emit(
+            "local_input",
+            flow_uid=envelope.flow_uid,
+            revision=envelope.assignment_revision,
+            resource_id=envelope.observation.resource_id,
+            boot_id=str(envelope.observation.boot_id),
+            sequence=envelope.observation.sequence,
+        )
+
+    def on_status(self, topic: str, payload: bytes) -> None:
+        try:
+            status = parse_wire(InputStatus, payload)
+            self._controller.on_revoke(status.flow_uid, status.assignment_revision)
+        except ValueError as exc:
+            self._reject("status", exc)
+            return
+        self._logger.emit(
+            "route_removed", flow_uid=status.flow_uid, revision=status.assignment_revision, reason=status.reason
+        )
+
+    def step(self, now: float) -> Decision:
+        decision = self._controller.decide(now)
+        if decision.mode is not self._last_mode:
+            self._logger.emit(
+                "controller_mode",
+                mode=decision.mode.value,
+                previous_mode=None if self._last_mode is None else self._last_mode.value,
+                next_green_seconds=decision.next_green_seconds,
+            )
+            self._last_mode = decision.mode
+        due = self._last_sent_at is None or now - self._last_sent_at >= COMMAND_REFRESH_SECONDS
+        if decision != self._last_sent or due:
+            command = LightCommand(
+                light_id=self._light_id,
+                next_green_seconds=decision.next_green_seconds,
+                mode=decision.mode.value,
+            )
+            self._bus.publish(self.command_topic, command.model_dump_json().encode("utf-8"), qos=1, retain=False)
+            if decision != self._last_sent:
+                self._logger.emit(
+                    "light_command",
+                    next_green_seconds=decision.next_green_seconds,
+                    mode=decision.mode.value,
+                )
+            self._last_sent = decision
+            self._last_sent_at = now
+        return decision

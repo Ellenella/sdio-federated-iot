@@ -16,7 +16,7 @@ Evidence level of everything below: **U** (unit, fake clocks, in-process, Python
 | C6 + fixtures | New `common/control.py`: strict models for register, poll (discriminated source/destination route health), discover, snapshot, `read_local`, snapshot response (exactly one of `observation`/`error`), local snapshot request. 15 valid + 22 malformed fixtures. | `common/control.py`, `tests/fixtures/contracts/` |
 | Bug fix | Nested models serialized `schema_` instead of `schema` (e.g. the `Observation` inside a re-serialized `RouteEnvelope`). Fixed with `serialize_by_alias=True` on `ContractModel`; regression test added. The mapper was unaffected (it republishes raw bytes), but B's forwarder would have emitted a non-spec key. | `common/models.py` |
 
-Tests: 259 → 326 passing (`pytest`, see §5).
+Tests: 259 → 326 passing at the first commit; 405 (+1 POSIX-only skip) after the local-loop, destination-endpoint and Gate 2 tooling work (`pytest`, see §5).
 
 ## 2. Ubuntu provisional-ubuntu-v1 against spec §8 — wire conflicts
 
@@ -65,6 +65,25 @@ Spec §7.1 fixes these topics but not their payloads. A owns controller and ligh
 **Bus port (`common/bus.py`, proposal for C2):** `publish(topic, payload, *, qos=1, retain=False) -> None` (raises `UnavailableError` when not connected) and `async subscribe(topic, handler, *, qos=1)` that returns after SUBACK; handlers run on the owning asyncio loop. B's `mqtt_client` either matches it or gets a thin shim — A will not fork B's adapter.
 
 **Controller change (spec §7.4 compliance):** a local reading older than the reception timeout (5 s, the config's single `remote_timeout_seconds`) now counts as a missing sensor, selecting fixed timing. Before, the last local count was used indefinitely after the sensor stopped.
+
+## 4b. Seams for Windows B's agent and MQTT adapter (A-owned side done)
+
+**MQTT adapter (B implements, one function):** `domain/mqtt_client.py` exposes
+`async def connect_local_bus(*, host, port, client_id, username, password) -> MessageBus`, returning after CONNACK, with `close()`. `MessageBus` = `publish(...) -> None`, `async subscribe(topic, handler, *, qos)` (after SUBACK; raise `UnavailableError` on refusal), `async unsubscribe(topic)` (after UNSUBACK); handlers on the owning asyncio loop. A's `domain/process.py` calls only this; until it exists the processes exit with code 3.
+
+**Destination endpoint (A implements, B's agent calls)** — `domain/destination.py`:
+
+| Call | When | Returns |
+|---|---|---|
+| `await begin_session(session_id)` | after each successful `register` | – |
+| `await apply_poll(poll_response, poll_started_monotonic=...)` | only after a **successful** poll; never on timeout/error | `list[Ack]` to send (removals first, then installs/renewals) |
+| `await install(...)` / `await remove(uid, revision, session_id=...)` | finer-grained alternative | `Ack` |
+| `route_health()` | when building the next poll | destination entries for `route_health` |
+| `run_sweeper(stop_event)` | task started once; runs without WAMP | – |
+
+Install ACK `ok` is produced only after SUBACK; an install whose route was revoked/expired or whose session changed during the SUBACK wait returns `timeout`/`stale_revision`/`stale_session` and releases the subscription. Failed SUBACK → `unavailable`, retried on the next renewal without a new revision.
+
+**Credential references** (`common/secrets.py`, proposed for all three): a ref name is an env var holding a **file path**; MQTT file = `{"username","password"}`, WAMP ticket file = one line, CA ref = PEM path. Per-process refs `<local_credential_ref>_<ROLE>`; the username must equal the role identity.
 
 ## 5. Tests actually run
 

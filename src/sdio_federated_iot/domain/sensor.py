@@ -147,3 +147,15 @@ class SensorService:
             vehicle_count=observation.vehicle_count,
         )
         return observation
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python -m sdio_federated_iot.domain.sensor --config ...`` (see domain/process.py)."""
+
+    from .process import component_main
+
+    return component_main("sensor", argv)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

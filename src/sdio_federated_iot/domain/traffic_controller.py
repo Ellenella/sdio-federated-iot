@@ -353,3 +353,15 @@ class ControllerService:
             self._last_sent = decision
             self._last_sent_at = now
         return decision
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python -m sdio_federated_iot.domain.traffic_controller --config ...`` (see domain/process.py)."""
+
+    from .process import component_main
+
+    return component_main("traffic_controller", argv)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

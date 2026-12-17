@@ -7,7 +7,10 @@ meet (spec §7.1, §8.3):
 * ``publish`` is non-blocking and called on the owning asyncio loop.  It
   raises ``UnavailableError`` when the client is not connected (no CONNACK) —
   PROVISIONAL, see contract review C2.
-* ``subscribe`` returns only after SUBACK for that exact topic.
+* ``subscribe`` returns only after SUBACK for that exact topic and raises
+  ``UnavailableError`` if the broker refuses it (granted QoS 0x80).
+* ``unsubscribe`` returns after UNSUBACK; no handler runs for that topic
+  afterwards.
 * Handlers run on the owning asyncio loop, never on a Paho network thread
   (the adapter hands messages over with ``loop.call_soon_threadsafe``).
 * Topics are exact; the local application never subscribes with wildcards.
@@ -36,6 +39,10 @@ class MessageBus(Protocol):
     ) -> None: ...
 
     async def subscribe(self, topic: str, handler: Handler, *, qos: int = 1) -> None: ...
+
+    async def unsubscribe(self, topic: str) -> None:
+        """Remove every handler for ``topic``; returns after UNSUBACK."""
+        ...
 
 
 def _check_topic(topic: object) -> str:
@@ -82,6 +89,13 @@ class InMemoryBus:
         if not callable(handler):
             raise TypeError("handler must be callable")
         self._handlers[topic].append(handler)
+
+    async def unsubscribe(self, topic: str) -> None:
+        _check_topic(topic)
+        self._handlers.pop(topic, None)
+
+    def subscribed(self, topic: str) -> bool:
+        return bool(self._handlers.get(topic))
 
     def on(self, topic: str) -> list[BusMessage]:
         return [m for m in self.messages if m.topic == topic]

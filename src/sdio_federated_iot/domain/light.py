@@ -202,3 +202,15 @@ class LightService:
             to_phase=phase.value,
             green_seconds=self._machine.current_green_seconds,
         )
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python -m sdio_federated_iot.domain.light --config ...`` (see domain/process.py)."""
+
+    from .process import component_main
+
+    return component_main("light", argv)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

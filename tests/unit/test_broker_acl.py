@@ -141,3 +141,38 @@ def test_requester_round_trip_and_nothing_else() -> None:
 ])
 def test_matcher(pattern, topic, expected) -> None:
     assert matches(pattern, topic) is expected
+
+
+# --- the Gate 2 smoke matrix must agree with the ACL files ------------------
+
+from sdio_federated_iot.evaluation.broker_smoke import (  # noqa: E402
+    local_matrix,
+    role_usernames,
+    verdict,
+)
+
+
+def test_smoke_matrix_expectations_match_the_acl_files() -> None:
+    config = load_domain_config(ROOT / "configs" / "domain-a.example.yaml")
+    users = role_usernames(config)
+    assert set(users.values()) == set(LOCAL)
+    for probe in local_matrix(config):
+        acl_says = allowed(LOCAL, users[probe.publisher], "write", probe.topic) and allowed(
+            LOCAL, users[probe.observer], "read", probe.topic
+        )
+        assert acl_says == probe.expect_delivered, probe.name
+        # The observer must be able to read, otherwise "not delivered" proves nothing.
+        assert allowed(LOCAL, users[probe.observer], "read", probe.topic), probe.name
+
+
+def test_smoke_matrix_covers_every_forbidden_stable_input_writer() -> None:
+    config = load_domain_config(ROOT / "configs" / "domain-a.example.yaml")
+    forgers = {p.publisher for p in local_matrix(config) if p.topic == INPUT and not p.expect_delivered}
+    assert forgers == {"sensor", "controller", "requester"}
+
+
+def test_verdict() -> None:
+    config = load_domain_config(ROOT / "configs" / "domain-a.example.yaml")
+    probe = local_matrix(config)[1]  # sensor forges stable input
+    assert verdict(probe, delivered=False)["pass"] is True
+    assert verdict(probe, delivered=True)["pass"] is False

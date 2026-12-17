@@ -1,0 +1,11 @@
+# Long-lived token for the reconciler ServiceAccount (the API server fills it in).
+# The token is written ONLY to ~/.config/sdio/kube/ by scripts/make_sa_kubeconfig.sh,
+# never to git. Revoke: kubectl delete secret sdio-reconciler-token -n sdio-system
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sdio-reconciler-token
+  namespace: sdio-system
+  annotations:
+    kubernetes.io/service-account.name: sdio-reconciler
+type: kubernetes.io/service-account-token

@@ -30,11 +30,13 @@ class KubectlError(RuntimeError):
 class KubectlIOFlowClient:
     kubectl: str = "kubectl"
     timeout_s: float = 10.0
-    impersonate: str = ""  # e.g. system:serviceaccount:sdio-system:sdio-reconciler
+    impersonate: str = ""  # tests/dev only: e.g. system:serviceaccount:sdio-system:sdio-reconciler
+    kubeconfig: str = ""   # deployment: the reconciler ServiceAccount's own kubeconfig (least privilege)
 
     def _run(self, args: Sequence[str]) -> str:
         try:
-            prefix = [f"--as={self.impersonate}"] if self.impersonate else []
+            prefix = [f"--kubeconfig={self.kubeconfig}"] if self.kubeconfig else []
+            prefix += [f"--as={self.impersonate}"] if self.impersonate else []
             out = subprocess.run([self.kubectl, *prefix, *args], capture_output=True, text=True,
                                  timeout=self.timeout_s, check=False)
         except (OSError, subprocess.TimeoutExpired) as exc:

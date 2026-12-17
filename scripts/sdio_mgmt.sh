@@ -5,6 +5,11 @@
 #   scripts/sdio_mgmt.sh start [--init]     start router, coordinator, reconciler (--init: NEW empty DB)
 #   scripts/sdio_mgmt.sh stop               stop all three (only processes started by this script)
 #   scripts/sdio_mgmt.sh status             processes, listeners, IOFlow status
+#   scripts/sdio_mgmt.sh install-units      install + enable systemd --user units (autostart)
+#   scripts/sdio_mgmt.sh uninstall-units    disable + remove the units
+#   scripts/sdio_mgmt.sh preflight          checks used by the units (tickets, bind IP, DB)
+#
+# When the units are installed, start/stop/status drive them via systemctl --user.
 #
 # Secrets and runtime state live OUTSIDE the repo:
 #   ~/.config/sdio/{ca,tls,secrets}      lab CA, server cert, tickets (0600)
@@ -28,6 +33,11 @@ LOGS="$STATE/logs"
 mkdir -p "$STATE" "$LOGS" "$RUNDIR" "$CFG/crossbar"
 chmod 700 "$RUNDIR" "$STATE"
 
+REQUIRED_TICKETS="SDIO_TICKET_INTERSECTION_A SDIO_TICKET_INTERSECTION_B SDIO_TICKET_COORDINATOR SDIO_TICKET_RECONCILER"
+UNITDIR="$HOME/.config/systemd/user"
+UNITS="sdio-crossbar sdio-coordinator sdio-reconciler"
+units_installed() { [[ -f "$UNITDIR/sdio-crossbar.service" ]]; }
+
 # The ROS environment on this host exports a PYTHONPATH that breaks the venv.
 RUNENV=(env -u PYTHONPATH PYTHONPATH="$ROOT/src")
 run_env() { "${RUNENV[@]}" "$@"; }
@@ -37,7 +47,7 @@ load_tickets() {
   [[ "$(stat -c %a "$TICKETS")" == "600" ]] || { echo "$TICKETS must be 0600" >&2; exit 1; }
   set -a; . "$TICKETS"; set +a
   # Crossbar silently sets a None ticket when a variable is unset: refuse instead.
-  for v in SDIO_TICKET_INTERSECTION_A SDIO_TICKET_INTERSECTION_B SDIO_TICKET_COORDINATOR SDIO_TICKET_RECONCILER; do
+  for v in $REQUIRED_TICKETS; do
     local val="${!v:-}"
     [[ ${#val} -ge 32 ]] || { echo "ticket $v unset or too short" >&2; exit 1; }
   done
@@ -67,7 +77,7 @@ path = "$STATE/coordinator.sqlite3"
 authid = "sdio-reconciler"
 ticket_env = "SDIO_TICKET_RECONCILER"
 interval_s = 3.0
-kubectl_as = "system:serviceaccount:sdio-system:sdio-reconciler"
+kubeconfig = "$CFG/kube/reconciler.kubeconfig"   # SA token, made by scripts/make_sa_kubeconfig.sh
 EOF
   echo "wrote $TOML"
 }
@@ -104,14 +114,88 @@ cmd_render() {
   echo "$ip" > "$STATE/bind_ip"
 }
 
-cmd_start() {
-  local init=""; [[ "${1:-}" == "--init" ]] && init="--init"
-  [[ -f "$CFG/crossbar/config.json" ]] || cmd_render
-  load_tickets; write_toml
+check_bind_ip() {
   local bound; bound="$(cat "$STATE/bind_ip" 2>/dev/null || true)"
   if [[ -n "$bound" ]] && ! ip -4 -o addr show | grep -q " $bound/"; then
     echo "LAN address $bound is no longer assigned (DHCP change?). Run: $0 render" >&2; exit 1
   fi
+}
+
+cmd_preflight() {
+  [[ -f "$CFG/crossbar/config.json" ]] || { echo "no rendered config; run: $0 render" >&2; exit 1; }
+  load_tickets; write_toml; check_bind_ip
+  [[ -f "$STATE/coordinator.sqlite3" ]] || { echo "no coordinator DB; first start needs: $0 start --init" >&2; exit 1; }
+  [[ -f "$CFG/kube/reconciler.kubeconfig" ]] || {
+    echo "missing reconciler kubeconfig; run: kubectl apply -f kubernetes/rbac/reconciler-token.yaml &&" \
+         "scripts/make_sa_kubeconfig.sh sdio-system sdio-reconciler-token $CFG/kube/reconciler.kubeconfig" >&2; exit 1; }
+}
+
+write_unit() {  # name, description, deps, execstart, extra-service-lines
+  cat > "$UNITDIR/$1.service" <<UNIT
+[Unit]
+Description=$2
+$3
+
+[Service]
+Type=simple
+$5
+ExecStart=$4
+StandardOutput=append:$LOGS/${1#sdio-}.log
+StandardError=inherit
+Environment=PYTHONPATH=$ROOT/src
+EnvironmentFile=$TICKETS
+WorkingDirectory=$STATE
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
+UNIT
+}
+
+cmd_install_units() {
+  cmd_preflight
+  mkdir -p "$UNITDIR"
+  write_unit sdio-crossbar "SDIO Crossbar WAMP router (management plane)" "After=network-online.target" \
+    "$CROSSBAR start --cbdir $CFG/crossbar" \
+    "ExecStartPre=$ROOT/scripts/sdio_mgmt.sh preflight
+ExecStartPost=$ROOT/scripts/sdio_mgmt.sh wait-socket"
+  write_unit sdio-coordinator "SDIO coordinator (route allocator, single SQLite writer)" \
+    "Requires=sdio-crossbar.service
+After=sdio-crossbar.service" \
+    "$PY -m federation.super_broker.main --config $TOML" ""
+  write_unit sdio-reconciler "SDIO IOFlow reconciler (single instance)" \
+    "Requires=sdio-coordinator.service
+After=sdio-coordinator.service" \
+    "$PY -m sdio.controller.main --config $TOML" ""
+  chmod 600 "$UNITDIR"/sdio-*.service
+  # Hand over from script-managed processes to systemd.
+  for n in reconciler coordinator crossbar; do stop_one "$n"; done
+  rm -f "$SOCK"
+  systemctl --user daemon-reload
+  systemctl --user enable --now $UNITS
+  sleep 4; cmd_status
+}
+
+cmd_uninstall_units() {
+  units_installed || { echo "units not installed"; return 0; }
+  systemctl --user disable --now $UNITS || true
+  for u in $UNITS; do rm -f "$UNITDIR/$u.service"; done
+  systemctl --user daemon-reload
+  echo "units removed; use: $0 start"
+}
+
+cmd_wait_socket() {
+  for _ in $(seq 1 60); do [[ -S "$SOCK" ]] && return 0; sleep 0.5; done
+  echo "router did not open $SOCK" >&2; exit 1
+}
+
+cmd_start() {
+  if units_installed; then cmd_preflight; systemctl --user start $UNITS; sleep 3; cmd_status; return; fi
+  local init=""; [[ "${1:-}" == "--init" ]] && init="--init"
+  [[ -f "$CFG/crossbar/config.json" ]] || cmd_render
+  load_tickets; write_toml; check_bind_ip
   spawn crossbar "${RUNENV[@]}" "$CROSSBAR" start --cbdir "$CFG/crossbar"
   for _ in $(seq 1 60); do [[ -S "$SOCK" ]] && break; sleep 0.5; done
   [[ -S "$SOCK" ]] || { echo "router did not open $SOCK; see $LOGS/crossbar.log" >&2; exit 1; }
@@ -124,11 +208,16 @@ cmd_start() {
   sleep 2; cmd_status
 }
 
-cmd_stop() { stop_one reconciler; stop_one coordinator; stop_one crossbar; rm -f "$SOCK"; }
+cmd_stop() {
+  if units_installed; then systemctl --user stop sdio-reconciler sdio-coordinator sdio-crossbar; echo "stopped units"; return; fi
+  stop_one reconciler; stop_one coordinator; stop_one crossbar; rm -f "$SOCK"
+}
 
 cmd_status() {
   for n in crossbar coordinator reconciler; do
-    if pid_alive "$n"; then echo "$n: running (pid $(cat "$STATE/$n.pid"))"; else echo "$n: stopped"; fi
+    if units_installed; then
+      echo "$n: $(systemctl --user is-active sdio-$n || true) (unit sdio-$n, pid $(systemctl --user show -p MainPID --value sdio-$n))"
+    elif pid_alive "$n"; then echo "$n: running (pid $(cat "$STATE/$n.pid"))"; else echo "$n: stopped"; fi
   done
   echo "listeners:"; ss -ltnH 'sport = :8443' | awk '{print "  tcp " $4}'; [[ -S "$SOCK" ]] && echo "  unix $SOCK"
   if command -v kubectl >/dev/null; then
@@ -142,5 +231,9 @@ case "${1:-}" in
   start)  shift; cmd_start "$@";;
   stop)   cmd_stop;;
   status) cmd_status;;
-  *) sed -n '2,15p' "$0"; exit 2;;
+  preflight) cmd_preflight;;
+  wait-socket) cmd_wait_socket;;
+  install-units) cmd_install_units;;
+  uninstall-units) cmd_uninstall_units;;
+  *) sed -n '2,20p' "$0"; exit 2;;
 esac

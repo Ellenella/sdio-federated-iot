@@ -69,7 +69,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - runtime on
         wamp["ticket_file"] = rcfg["ticket_file"]
     interval = args.interval or float(rcfg.get("interval_s", 5.0))
     kubectl = KubectlIOFlowClient(kubectl=rcfg.get("kubectl", "kubectl"),
-                                  impersonate=rcfg.get("kubectl_as", ""))
+                                  impersonate=rcfg.get("kubectl_as", ""),
+                                  kubeconfig=str(Path(rcfg["kubeconfig"]).expanduser()) if rcfg.get("kubeconfig") else "")
     worker = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="sdio-reconciler")
 
     comp = Component(
@@ -87,15 +88,25 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - runtime on
         def one_pass() -> list:
             return rec.reconcile_all()
 
-        while session.is_attached():
-            try:
-                results = await loop.run_in_executor(worker, one_pass)
-                for r in results:
-                    log.info("flow %s phase=%s rev=%s reason=%s%s", r.uid, r.phase.value, r.route_revision,
-                             r.reason, " finalizer-removed" if r.finalizer_removed else "")
-            except Exception as exc:  # noqa: BLE001 - not authoritative; retry next pass
-                log.warning("reconcile pass skipped (not authoritative): %s", exc)
-            await asyncio.sleep(interval)
+        last: dict[str, tuple] = {}  # log a flow only when its observable state changes
+        try:
+            while session.is_attached():
+                try:
+                    results = await loop.run_in_executor(worker, one_pass)
+                    for r in results:
+                        key = (r.phase.value, r.route_revision, r.reason, r.finalizer_removed)
+                        if last.get(r.uid) != key:
+                            last[r.uid] = key
+                            log.info("flow %s phase=%s rev=%s reason=%s%s", r.uid, r.phase.value,
+                                     r.route_revision, r.reason, " finalizer-removed" if r.finalizer_removed else "")
+                    for gone in set(last) - {r.uid for r in results}:
+                        last.pop(gone)
+                        log.info("flow %s no longer listed", gone)
+                except Exception as exc:  # noqa: BLE001 - not authoritative; retry next pass
+                    log.warning("reconcile pass skipped (not authoritative): %s", exc)
+                await asyncio.sleep(interval)
+        except asyncio.CancelledError:
+            log.info("reconciler stopping")
 
     ab_run([comp], log_level="info")
     return 0

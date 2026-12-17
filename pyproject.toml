@@ -1,0 +1,32 @@
+[project]
+name = "sdio-federated-iot"
+version = "0.1.0"
+description = "SDI/O federated IoT prototype — Ubuntu management plane"
+readme = "README.md"
+authors = [
+    { name = "Ellenella", email = "fitsumella90@gmail.com" }
+]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+# Declared only — do not install without explicit approval.
+dev = ["pytest>=7.0"]
+wamp = ["autobahn>=23.0", "twisted>=22.0"]
+k8s = ["kubernetes>=28.0"]
+
+[build-system]
+requires = ["uv_build>=0.13.14,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = "src"
+module-name = "federation"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+    "isolated: unit/mock tests — not R01-R10 or LAN evidence",
+    "hostmode: real Crossbar + coordinator on loopback/unix socket with throwaway creds — not R01-R10 or LAN evidence",
+]

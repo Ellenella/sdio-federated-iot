@@ -1,0 +1,7 @@
+# Namespace for IOFlow objects (operator intent). Apply before examples.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sdio
+  labels:
+    app.kubernetes.io/part-of: sdio

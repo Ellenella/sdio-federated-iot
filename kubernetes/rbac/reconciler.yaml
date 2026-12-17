@@ -1,0 +1,42 @@
+# Least-privilege RBAC for the IOFlow reconciler. NOT APPLIED.
+# The reconciler reads IOFlows, patches status, and adds/removes ONLY its own
+# finalizer (metadata patch on the main resource). It has no access to
+# Crossplane/Stack4Things resources, Secrets, or boards.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sdio-system
+  labels:
+    app.kubernetes.io/part-of: sdio-federated-iot
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sdio-reconciler
+  namespace: sdio-system
+automountServiceAccountToken: true
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sdio-ioflow-reconciler
+rules:
+  - apiGroups: ["sdio.local"]
+    resources: ["ioflows"]
+    verbs: ["get", "list", "watch", "patch"]   # patch: finalizer only (enforced in code)
+  - apiGroups: ["sdio.local"]
+    resources: ["ioflows/status"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sdio-ioflow-reconciler
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: sdio-ioflow-reconciler
+subjects:
+  - kind: ServiceAccount
+    name: sdio-reconciler
+    namespace: sdio-system

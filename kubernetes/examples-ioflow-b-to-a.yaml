@@ -1,0 +1,13 @@
+# Example IOFlow (applied to local K3s on 2026-12-17 for host-mode tests). B sensor -> A remote input slot.
+apiVersion: sdio.local/v1alpha1
+kind: IOFlow
+metadata:
+  name: b-sensor-to-a-remote-1
+  namespace: sdio
+spec:
+  sourceDomain: intersection-b
+  sourceResource: sensor-b
+  destinationDomain: intersection-a
+  destinationTarget: remote-input-1
+  schema: sdio.observation.v1
+  enabled: true

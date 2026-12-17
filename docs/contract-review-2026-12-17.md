@@ -57,11 +57,16 @@ A has **not** implemented A1: `ack.removal.offer_seq.invalid.json` documents tod
 ```
 .venv\Scripts\python.exe -m pytest -q -p no:cacheprovider     # Python 3.14.4, pydantic 2.14.4, PyYAML
 326 passed
+
+.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider     # rebuilt venv: CPython 3.12.13 (uv), pydantic 2.14.4,
+326 passed                                                     # PyYAML 6.0.5, paho-mqtt 2.2.0, autobahn 26.11.2
 ```
+
+On 3.12 `paho.mqtt` and `autobahn.asyncio.wamp` import; no transport code was exercised.
 
 New: `tests/unit/test_control.py` (every fixture: valid round-trips byte-equivalently with wire keys, invalid is rejected), route-health tests in `test_input_mapper.py`, B-key config tests in `test_config.py`, nested-alias regression in `test_models.py`.
 
-**Not run:** anything on Python 3.12 (venv rebuild not yet approved); paho/autobahn imports; B's 31 tests (B's code is not on PC A); Ubuntu's tests against these fixtures.
+**Not run:** any MQTT/WAMP connection; B's 31 tests (B's code is not on PC A); Ubuntu's tests against these fixtures.
 
 ## 6. Next handoff
 

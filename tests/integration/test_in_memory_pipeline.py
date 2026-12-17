@@ -194,6 +194,16 @@ def test_in_memory_missed_revoke_falls_back_at_controller_timeout() -> None:
     )
 
     clock.advance(5.0)
+    controller.on_local(  # the 1 Hz local sensor keeps publishing
+        build_observation(
+            domain_id="intersection-a",
+            resource_id="sensor-a",
+            boot_id=LOCAL_BOOT,
+            sequence=5,
+            observed_at=clock.utc_now(),
+            vehicle_count=10,
+        )
+    )
     assert controller.decide(clock.monotonic()) == Decision(
         next_green_seconds=12,
         mode=ControllerMode.LOCAL_ONLY,

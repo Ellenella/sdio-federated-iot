@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from ..common.clock import Clock
+from ..common.models import LightCommand, LightState, parse_wire
+from ..common.topics import light_command, light_state
 
 
 class Phase(StrEnum):
@@ -84,6 +86,16 @@ class LightStateMachine:
     def phase_started(self) -> float:
         return self._phase_started
 
+    @property
+    def current_green_seconds(self) -> int:
+        """Duration of the current (or most recent) GREEN phase."""
+
+        return self._current_green_seconds
+
+    @property
+    def timing(self) -> LightTiming:
+        return self._timing
+
     def request_duration(self, seconds: int) -> None:
         """Queue a bounded duration for the next GREEN phase only."""
 
@@ -130,3 +142,63 @@ class LightStateMachine:
                 else self._timing.base_green_seconds
             )
             self._pending_green_seconds = None
+
+
+class LightService:
+    """Applies local next-green requests and publishes phase transitions.
+
+    Accepts only ``LightCommand`` for its own light on its own command topic.
+    Out-of-range or malformed commands are logged and ignored; the light then
+    keeps its current schedule (base green when nothing is pending).
+    """
+
+    def __init__(self, *, domain_id: str, light_id: str, machine: LightStateMachine, bus, logger) -> None:
+        self._light_id = light_id
+        self._machine = machine
+        self._bus = bus
+        self._logger = logger
+        self.command_topic = light_command(domain_id, light_id)
+        self.state_topic = light_state(domain_id, light_id)
+        self._last_phase: Phase | None = None
+        self.rejected_commands = 0
+
+    async def start(self) -> None:
+        await self._bus.subscribe(self.command_topic, self.on_command, qos=1)
+        self._publish_state()
+
+    def on_command(self, topic: str, payload: bytes) -> None:
+        try:
+            if topic != self.command_topic:
+                raise ValueError("unexpected topic")
+            command = parse_wire(LightCommand, payload)
+            if command.light_id != self._light_id:
+                raise ValueError("command for another light")
+            self._machine.request_duration(command.next_green_seconds)
+        except ValueError as exc:
+            self.rejected_commands += 1
+            self._logger.emit(
+                "light_command_rejected", level="WARNING", reason=type(exc).__name__
+            )
+
+    def step(self, now: float) -> Phase:
+        phase = self._machine.tick(now)
+        if phase is not self._last_phase:
+            self._publish_state()
+        return phase
+
+    def _publish_state(self) -> None:
+        previous = self._last_phase
+        phase = self._machine.phase
+        self._last_phase = phase
+        state = LightState(
+            light_id=self._light_id,
+            phase=phase.value,
+            green_seconds=self._machine.current_green_seconds,
+        )
+        self._bus.publish(self.state_topic, state.model_dump_json().encode("utf-8"), qos=1, retain=False)
+        self._logger.emit(
+            "light_transition",
+            from_phase=None if previous is None else previous.value,
+            to_phase=phase.value,
+            green_seconds=self._machine.current_green_seconds,
+        )

@@ -111,6 +111,7 @@ def test_remote_timeout_expires_on_monotonic_deadline() -> None:
     ctrl.on_remote_input(envelope(count=25))
 
     clock.advance(4.999)
+    ctrl.on_local(observation(count=10))  # the 1 Hz local sensor keeps publishing
     assert ctrl.decide(clock.monotonic()) == Decision(17, ControllerMode.LOCAL_PLUS_REMOTE)
 
     clock.advance(0.001)
@@ -127,6 +128,7 @@ def test_fresh_remote_reception_restarts_timeout() -> None:
     clock.advance(4.0)
     ctrl.on_remote_input(envelope(count=30))
     clock.advance(1.5)
+    ctrl.on_local(observation(count=10))  # the 1 Hz local sensor keeps publishing
     assert ctrl.decide(clock.monotonic()) == Decision(18, ControllerMode.LOCAL_PLUS_REMOTE)
     clock.advance(3.5 - 1e-9)
     assert ctrl.decide(clock.monotonic()).next_green_seconds == 18
@@ -257,3 +259,30 @@ def test_timing_policy_rejects_wrong_argument_types_and_accepts_zero_counts() ->
         policy.decide("bad", None, TimingLimits())  # type: ignore[arg-type]
     with pytest.raises(TypeError):
         policy.decide(None, None, "bad")  # type: ignore[arg-type]
+
+
+def test_silent_local_sensor_falls_back_to_fixed_timing_at_timeout() -> None:
+    """Spec §7.4: a missing local sensor selects fixed timing (E1)."""
+
+    ctrl, clock = controller(TimingLimits(fixed_green_seconds=8))
+    ctrl.on_local(observation(count=10))
+    clock.advance(4.999)
+    assert ctrl.decide(clock.monotonic()) == Decision(12, ControllerMode.LOCAL_ONLY)
+    clock.advance(0.001)
+    assert ctrl.decide(clock.monotonic()) == Decision(8, ControllerMode.LOCAL_ONLY)
+    assert ctrl.local_reading is None
+
+
+def test_silent_local_sensor_ignores_fresh_remote_and_recovers() -> None:
+    ctrl, clock = controller()
+    ctrl.on_local(observation(count=10))
+    clock.advance(5.0)
+    ctrl.on_remote_input(envelope(count=25))
+    assert ctrl.decide(clock.monotonic()) == Decision(10, ControllerMode.LOCAL_ONLY)
+    ctrl.on_local(observation(count=10))
+    assert ctrl.decide(clock.monotonic()) == Decision(17, ControllerMode.LOCAL_PLUS_REMOTE)
+
+
+def test_local_timeout_is_validated() -> None:
+    with pytest.raises(ValueError):
+        TimingLimits(local_timeout_seconds=0)

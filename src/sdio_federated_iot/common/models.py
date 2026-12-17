@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, timezone
 from enum import StrEnum
 from typing import Annotated, Literal, Self
@@ -206,3 +207,71 @@ class Ack(ContractModel):
     operation: Operation
     result: AckResult
     reason: str | None = Field(default=None, max_length=256)
+
+
+# --- Local application payloads (A-owned; not in spec §7 beyond the topics) --
+
+
+class LightCommand(ContractModel):
+    """Controller -> its own light on ``domains/{d}/actuators/{light}/commands``.
+
+    Only a requested duration for the *next* GREEN phase (spec §7.4): the
+    light never accepts an immediate or forced phase change.  ``mode`` is
+    informational for logs.
+    """
+
+    light_id: Identifier
+    next_green_seconds: int = Field(ge=1, le=3600)
+    mode: Literal["LOCAL_ONLY", "LOCAL_PLUS_REMOTE"]
+
+
+class LightState(ContractModel):
+    """Light -> controller/observers on ``domains/{d}/actuators/{light}/state``."""
+
+    light_id: Identifier
+    phase: Literal["GREEN", "YELLOW", "RED"]
+    green_seconds: int = Field(ge=1, le=3600)
+
+
+class InputStatus(ContractModel):
+    """Destination mapper -> controller on ``.../inputs/{slot}/status`` (spec §7.4)."""
+
+    flow_uid: FlowUid
+    assignment_revision: int = Field(ge=1)
+    active: Literal[False]
+    reason: Literal["Revoked", "Expired", "SessionChanged"]
+
+
+MAX_WIRE_BYTES = 8 * 1024
+
+
+def _reject_constant(value: str) -> object:
+    raise ValueError(f"invalid JSON constant: {value}")
+
+
+def _no_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON object key")
+        result[key] = value
+    return result
+
+
+def parse_wire[M: BaseModel](model: type[M], raw: bytes | bytearray) -> M:
+    """Strictly decode one MQTT payload into ``model``.
+
+    Rejects payloads over 8 KiB, invalid UTF-8, duplicate keys and
+    NaN/Infinity before model validation.  Raises ``ValueError`` (including
+    pydantic ``ValidationError``) on any failure.
+    """
+
+    data = bytes(raw)
+    if len(data) > MAX_WIRE_BYTES:
+        raise ValueError("payload exceeds the 8 KiB prototype limit")
+    text = data.decode("utf-8")
+    try:
+        json.loads(text, object_pairs_hook=_no_duplicate_keys, parse_constant=_reject_constant)
+    except RecursionError as exc:
+        raise ValueError("payload nesting too deep") from exc
+    return model.model_validate_json(text)

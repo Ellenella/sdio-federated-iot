@@ -1,0 +1,6 @@
+{
+  "request_id": "../../#",
+  "source_domain": "intersection-b",
+  "capability": "vehicle-count",
+  "schema": "traffic.observation.v1"
+}

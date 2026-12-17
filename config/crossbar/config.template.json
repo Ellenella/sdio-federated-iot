@@ -1,0 +1,527 @@
+{
+  "_comment": [
+    "TEMPLATE - provisional-ubuntu-v1. NOT validated against an installed Crossbar (crossbar not installed at Gate 0).",
+    "Render with scripts/render_crossbar_config.py into a runtime dir OUTSIDE the repo; never commit rendered output.",
+    "No anonymous role or auth anywhere. Every permission is match=exact. One role per agent domain.",
+    "LAN transport: WSS only, agent principals only, bound to ONE address (@@BIND_IP@@), never 0.0.0.0.",
+    "Service transport: Unix socket (not reachable from Windows, unlike 127.0.0.1 under mirrored networking).",
+    "Tickets are env references; Crossbar env substitution syntax must be verified against the installed version."
+  ],
+  "version": 2,
+  "controller": {},
+  "workers": [
+    {
+      "type": "router",
+      "realms": [
+        {
+          "name": "sdio",
+          "roles": [
+            {
+              "name": "agent-intersection-a",
+              "permissions": [
+                {
+                  "uri": "sdio.coordinator.v1.ack_route",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.discover",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.poll_assignments",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.register",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.request_snapshot",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.agent.v1.intersection-a.read_local",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.agent.v1.intersection-a.controller_sync",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                }
+              ]
+            },
+            {
+              "name": "agent-intersection-b",
+              "permissions": [
+                {
+                  "uri": "sdio.coordinator.v1.ack_route",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.discover",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.poll_assignments",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.register",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.request_snapshot",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.agent.v1.intersection-b.read_local",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.agent.v1.intersection-b.controller_sync",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                }
+              ]
+            },
+            {
+              "name": "coordinator",
+              "permissions": [
+                {
+                  "uri": "sdio.coordinator.v1.ack_route",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.discover",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.flow_status",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.poll_assignments",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.register",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.request_snapshot",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.sync_intents",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.agent.v1.intersection-a.read_local",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.agent.v1.intersection-a.controller_sync",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.agent.v1.intersection-b.read_local",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.agent.v1.intersection-b.controller_sync",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                }
+              ]
+            },
+            {
+              "name": "reconciler",
+              "permissions": [
+                {
+                  "uri": "sdio.coordinator.v1.flow_status",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.coordinator.v1.sync_intents",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "transports": [
+        {
+          "type": "web",
+          "endpoint": {
+            "type": "tcp",
+            "interface": "@@BIND_IP@@",
+            "port": 8443,
+            "backlog": 64,
+            "tls": {
+              "key": "@@TLS_KEY@@",
+              "certificate": "@@TLS_CERT@@",
+              "chain_certificates": [
+                "@@TLS_CA@@"
+              ]
+            }
+          },
+          "paths": {
+            "ws": {
+              "type": "websocket",
+              "options": {
+                "max_message_size": 65536,
+                "max_frame_size": 65536,
+                "auto_ping_interval": 10000,
+                "auto_ping_timeout": 5000,
+                "open_handshake_timeout": 5000,
+                "close_handshake_timeout": 2000,
+                "fail_by_drop": true
+              },
+              "auth": {
+                "ticket": {
+                  "type": "static",
+                  "principals": {
+                    "intersection-a": {
+                      "ticket": "${SDIO_TICKET_INTERSECTION_A}",
+                      "role": "agent-intersection-a"
+                    },
+                    "intersection-b": {
+                      "ticket": "${SDIO_TICKET_INTERSECTION_B}",
+                      "role": "agent-intersection-b"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "websocket",
+          "endpoint": {
+            "type": "unix",
+            "path": "@@SERVICE_SOCKET@@"
+          },
+          "options": {
+            "max_message_size": 65536,
+            "max_frame_size": 65536,
+            "auto_ping_interval": 10000,
+            "auto_ping_timeout": 5000,
+            "open_handshake_timeout": 5000,
+            "close_handshake_timeout": 2000,
+            "fail_by_drop": true
+          },
+          "auth": {
+            "ticket": {
+              "type": "static",
+              "principals": {
+                "sdio-coordinator": {
+                  "ticket": "${SDIO_TICKET_COORDINATOR}",
+                  "role": "coordinator"
+                },
+                "sdio-reconciler": {
+                  "ticket": "${SDIO_TICKET_RECONCILER}",
+                  "role": "reconciler"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

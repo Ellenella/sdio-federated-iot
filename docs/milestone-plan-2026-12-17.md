@@ -26,7 +26,7 @@ Summary: **the code is at roughly M3 on the edge side, but every exit condition 
 
 ### Gate 1 progress on A (2026-12-17, evidence U)
 
-Done on A, uncommitted: C1 (`route_health()`), C3 (B's keys accepted as optional/provisional, `configs/domain-b.example.yaml`), C5 (paho/autobahn pins declared, not installed), C6 (control-plane models + 15 valid / 22 malformed fixtures), plus a fix for nested `schema_` serialization. 326 tests pass on Python 3.14.4. Open: C2, C7 (B), the C6 error shape (Ubuntu), Ubuntu's wire alignment U1–U9 and the proposed `offer_seq` amendment A1. Details: `docs/contract-review-2026-12-17.md`.
+Done on A, uncommitted: C1 (`route_health()`), C3 (B's keys accepted as optional/provisional, `configs/domain-b.example.yaml`), C5 (paho/autobahn pins declared, not installed), C6 (control-plane models + 15 valid / 22 malformed fixtures), plus a fix for nested `schema_` serialization. First commit `e1b4c6e` on `feat/shared-contracts`. A's `.venv` rebuilt on CPython 3.12.13 with B's paho/autobahn pins: 326 tests pass (3.14 env kept as `.venv-py314.bak`). Open: C2, C7 (B), the C6 error shape (Ubuntu), Ubuntu's wire alignment U1–U9 and the proposed `offer_seq` amendment A1. Details: `docs/contract-review-2026-12-17.md`.
 
 ## 3. Contract reconciliation: B's handoff against A's actual code
 

@@ -1,0 +1,349 @@
+"""Management coordinator: registry, discovery, poll, ACK, intent sync, status.
+
+- Caller identity (domain, session) comes ONLY from the authenticated
+  ``SessionInfo`` built by the WAMP layer from router context; payload
+  domain/session claims are cross-checked and never trusted.
+- Authoritative poll: errors are returned as non-OK outcomes, never as an
+  empty OK.
+- The reconciler submits FULL desired snapshots via ``sync_intents``; it
+  never touches SQLite. A successful full sync (re)establishes intent
+  authority; missing syncs eventually stop renewals.
+- Board mappings are operator-owned (``set_board_mapping`` is an operator
+  API, not a WAMP procedure).
+- Provider calls happen only in ``tick()`` (BoardVerifier.refresh), never
+  in poll/ACK/snapshot paths and never per MQTT observation.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from typing import Any, Mapping, Optional
+
+from federation.board_verifier import BoardVerifier
+from federation.clocks import MonoClock, SystemClocks
+from federation.contracts import (
+    PROC_ACK_ROUTE,
+    PROC_DISCOVER,
+    PROC_FLOW_STATUS,
+    PROC_POLL_ASSIGNMENTS,
+    PROC_REGISTER,
+    PROC_SYNC_INTENTS,
+    AckKind,
+    PollOutcomeKind,
+    PollResult,
+    ResourceKey,
+    RouteAck,
+    RouteRole,
+    RunProfile,
+    SessionInfo,
+    require_ident,
+)
+from federation.errors import (
+    AuthorizationError,
+    FailClosedError,
+    NotAuthoritativeError,
+    StaleFenceError,
+    StoreConflictError,
+)
+from federation.policy import FlowIntent, PolicyEngine
+from federation.route_allocator import (
+    FlowDecision,
+    RouteAllocator,
+    inventory_item,
+    mapping_from_row,
+)
+from federation.sqlite_store import EFFECTIVE_STATES, LIVE_STATES, ST_ACTIVE, SqliteStore
+from federation.wamp_authz import WampAuthorizer
+
+MAX_INVENTORY_ITEMS = 256
+MAX_METADATA_BYTES = 2048
+
+
+@dataclass
+class Coordinator:
+    store: SqliteStore
+    policy: PolicyEngine
+    boards: BoardVerifier
+    allocator: RouteAllocator
+    authz: WampAuthorizer = field(default_factory=WampAuthorizer)
+    clock: MonoClock = field(default_factory=SystemClocks)
+    # Test/degraded switch: poll returns ERROR (never empty OK).
+    poll_degraded: bool = False
+    _decisions: dict[str, FlowDecision] = field(default_factory=dict)
+    _sync_epoch: Optional[str] = None
+    _sync_seq: int = -1
+
+    @classmethod
+    def create(cls, store: SqliteStore, *, profile: RunProfile = RunProfile.ISOLATED,
+               boards: Optional[BoardVerifier] = None, clock: Optional[MonoClock] = None,
+               policy: Optional[PolicyEngine] = None, **allocator_kwargs: Any) -> "Coordinator":
+        clock = clock or SystemClocks()
+        boards = boards or BoardVerifier(profile=profile, clock=clock)
+        if boards.profile is not profile:
+            raise FailClosedError(f"profile mismatch: coordinator={profile.value} boards={boards.profile.value}")
+        policy = policy or PolicyEngine()
+        allocator = RouteAllocator(store=store, policy=policy, boards=boards, clock=clock, **allocator_kwargs)
+        return cls(store=store, policy=policy, boards=boards, allocator=allocator, clock=clock)
+
+    # ------------------------------------------------------------- lifecycle
+    def start(self) -> int:
+        """Restart semantics: drop live proof, sessions and grants; require
+        fresh proof, registration, full intent sync and new revisions."""
+        self.boards.clear_live_proof()
+        self.allocator.last_full_sync_mono = None
+        self._sync_epoch, self._sync_seq = None, -1
+        return self.allocator.restart_recovery()
+
+    def tick(self) -> list[FlowDecision]:
+        """Periodic management step (e.g. every 1 s), off the MQTT path."""
+        if self.boards.integrated:
+            with self.store.read() as r:
+                mappings = r.board_mappings()
+            for m in mappings:
+                key = ResourceKey(m["domain_id"], m["resource_id"])
+                self.boards.refresh(key, mapping_from_row(key, m))
+        return self.reconcile_all()
+
+    def reconcile_all(self) -> list[FlowDecision]:
+        with self.store.read() as r:
+            uids = [row["flow_uid"] for row in r.intents(include_deleted=True)]
+        out = []
+        for uid in uids:
+            d = self.allocator.reconcile_flow(uid)
+            self._decisions[uid] = d
+            out.append(d)
+        self.allocator.sweep()
+        return out
+
+    # ------------------------------------------------------------ agent RPCs
+    def register(self, caller: SessionInfo, inventory: list[Mapping[str, Any]]) -> dict[str, Any]:
+        self.authz.require_call(caller, PROC_REGISTER, claimed_domain=caller.domain_id)
+        if not isinstance(inventory, list) or len(inventory) > MAX_INVENTORY_ITEMS:
+            raise AuthorizationError("inventory must be a bounded list")
+        normalized: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for item in inventory:
+            if not isinstance(item, Mapping):
+                raise AuthorizationError("inventory item must be an object")
+            if str(item.get("domain_id", caller.domain_id)) != caller.domain_id:
+                raise AuthorizationError("inventory domain must match authenticated domain")
+            rid = require_ident(item.get("resource_id"), "resource_id")
+            if rid in seen:
+                raise AuthorizationError(f"duplicate resource_id {rid}")
+            seen.add(rid)
+            meta = dict(item.get("metadata") or {})
+            if len(json.dumps(meta, sort_keys=True)) > MAX_METADATA_BYTES:
+                raise AuthorizationError("inventory metadata too large")
+            normalized.append({
+                "domain_id": caller.domain_id,
+                "resource_id": rid,
+                "kind": str(item.get("kind", "sensor"))[:32],
+                # Default deny: only an explicit boolean true exports.
+                "exportable": item.get("exportable") is True,
+                "metadata": meta,
+            })
+        now = self.clock.monotonic()
+        with self.store.transaction() as tx:
+            existing = tx.session_row(caller.session_id)
+            if existing is not None and existing["domain_id"] != caller.domain_id:
+                raise AuthorizationError("session id already bound to another domain")
+            # Replaced by a newer session => stale. Deactivated by coordinator
+            # restart (replaced_by NULL) => fresh registration is allowed.
+            if existing is not None and not existing["active"] and existing["replaced_by"] is not None:
+                raise StaleFenceError("session was replaced; reconnect with a new session")
+            tx.upsert_domain(caller.domain_id, caller.authid, caller.session_id, normalized, now)
+            replaced = tx.replace_active_session(caller.domain_id, caller.authid, caller.authrole,
+                                                 caller.session_id, now)
+        # Routes bound to replaced sessions are invalid; retire + re-plan now.
+        if replaced:
+            self.reconcile_all()
+        return {"ok": True, "domain_id": caller.domain_id, "session_id": caller.session_id,
+                "inventory_count": len(normalized), "replaced_sessions": len(replaced)}
+
+    def poll_assignments(self, caller: SessionInfo) -> PollResult:
+        """Authoritative poll. Degradation yields ERROR/NOT_REGISTERED, never empty OK."""
+        self.authz.require_call(caller, PROC_POLL_ASSIGNMENTS, claimed_domain=caller.domain_id)
+        started = self.clock.monotonic()
+        if self.poll_degraded:
+            return PollResult(PollOutcomeKind.ERROR, poll_started_mono=started,
+                              detail="coordinator poll degraded; not authoritative empty")
+        try:
+            with self.store.read() as r:
+                active = r.active_session(caller.domain_id)
+            if active is None or active["session_id"] != caller.session_id:
+                return PollResult(PollOutcomeKind.NOT_REGISTERED, poll_started_mono=started,
+                                  detail="session not registered/active; register, then poll")
+            assignments, removals = self.allocator.serve_poll(caller.domain_id, caller.session_id)
+            return PollResult(PollOutcomeKind.OK, tuple(assignments), tuple(removals), started)
+        except FailClosedError as exc:
+            return PollResult(PollOutcomeKind.ERROR, poll_started_mono=started, detail=f"fail-closed: {exc}")
+
+    @staticmethod
+    def require_authoritative_poll(result: PollResult) -> list:
+        if not result.is_authoritative:
+            raise NotAuthoritativeError(f"poll outcome={result.outcome.value}: {result.detail}")
+        return list(result.assignments)
+
+    def ack_route(self, caller: SessionInfo, payload: Mapping[str, Any]) -> dict[str, Any]:
+        self.authz.require_call(caller, PROC_ACK_ROUTE, claimed_domain=caller.domain_id)
+        if str(payload.get("domain_id", caller.domain_id)) != caller.domain_id:
+            raise AuthorizationError("ACK domain claim mismatch")
+        if str(payload.get("session_id", caller.session_id)) != caller.session_id:
+            raise AuthorizationError("ACK session claim mismatch")
+        seq = payload.get("offer_seq")
+        ack = RouteAck(
+            flow_uid=str(payload["flow_uid"]),
+            route_revision=int(payload["route_revision"]),
+            role=RouteRole(payload["role"]),
+            kind=AckKind(payload["kind"]),
+            domain_id=caller.domain_id,
+            session_id=caller.session_id,
+            offer_seq=None if seq is None else int(seq),
+        )
+        self.allocator.apply_ack(ack)
+        return {"ok": True}
+
+    def discover(self, caller: SessionInfo) -> dict[str, Any]:
+        """Disclose exportable resources of OTHER domains; integrated requires
+        current board eligibility (cache only, no provider call)."""
+        self.authz.require_call(caller, PROC_DISCOVER, claimed_domain=caller.domain_id)
+        resources: list[dict[str, Any]] = []
+        with self.store.read() as r:
+            for d in r.list_domains():
+                domain_id = d["domain_id"]
+                if domain_id == caller.domain_id:
+                    continue
+                for raw in r.domain_inventory(domain_id):
+                    key = ResourceKey(domain_id, raw["resource_id"])
+                    board_ok = True
+                    if self.boards.integrated:
+                        try:
+                            self.boards.eligible(key, mapping_from_row(key, r.board_mapping(*key.as_tuple())))
+                        except Exception:  # noqa: BLE001
+                            board_ok = False
+                    if self.policy.may_disclose(resource=key, inventory=[inventory_item(raw)],
+                                                board_eligible=board_ok, integrated=self.boards.integrated):
+                        resources.append({"domain_id": domain_id, "resource_id": raw["resource_id"],
+                                          "kind": raw.get("kind", "sensor")})
+        return {"resources": resources}
+
+    # ------------------------------------------------------- reconciler RPCs
+    def sync_intents(self, caller: SessionInfo, request: Mapping[str, Any]) -> dict[str, Any]:
+        """Full desired-state snapshot from the single reconciler.
+
+        request = {"epoch": str, "seq": int, "full": true, "intents": [...]}
+        Each intent: flow_uid, generation, source_domain, source_resource,
+        destination_domain, destination_target, schema, enabled, deleting.
+        A stale/duplicate (epoch, seq) is rejected so it cannot renew
+        obsolete intent.
+        """
+        self.authz.require_call(caller, PROC_SYNC_INTENTS)
+        epoch = str(request.get("epoch", ""))
+        seq = int(request.get("seq", -1))
+        if not epoch or seq < 0 or request.get("full") is not True:
+            raise AuthorizationError("sync must be a full snapshot with epoch and seq")
+        if epoch == self._sync_epoch and seq <= self._sync_seq:
+            raise StaleFenceError(f"stale or duplicate sync seq {seq} <= {self._sync_seq}")
+        intents = [self._parse_intent(i) for i in request.get("intents") or []]
+        now = self.clock.monotonic()
+        live_uids = {i.flow_uid for i, deleting in intents if not deleting}
+        with self.store.transaction() as tx:
+            for intent, deleting in intents:
+                if deleting:
+                    tx.mark_intent_deleted(intent.flow_uid, now)
+                    continue
+                tx.upsert_intent(intent.flow_uid, intent.generation, {
+                    "source_domain": intent.source_domain, "source_resource": intent.source_resource,
+                    "destination_domain": intent.destination_domain,
+                    "destination_target": intent.destination_target, "schema": intent.schema,
+                }, intent.enabled, now)
+            for row in tx.intents():
+                if row["flow_uid"] not in live_uids:
+                    tx.mark_intent_deleted(row["flow_uid"], now)
+        self._sync_epoch, self._sync_seq = epoch, seq
+        self.allocator.last_full_sync_mono = now
+        self.reconcile_all()
+        return {"ok": True, "statuses": {i.flow_uid: self.flow_status_for(i.flow_uid) for i, _ in intents}}
+
+    def flow_status(self, caller: SessionInfo, flow_uid: str) -> dict[str, Any]:
+        self.authz.require_call(caller, PROC_FLOW_STATUS)
+        return self.flow_status_for(flow_uid)
+
+    def flow_status_for(self, flow_uid: str) -> dict[str, Any]:
+        with self.store.read() as r:
+            irow = r.intent(flow_uid)
+            effective = r.routes_for_flow(flow_uid, EFFECTIVE_STATES)
+            live = [x for x in effective if x["state"] in LIVE_STATES]
+        rev = max((int(x["route_revision"]) for x in live), default=None)
+        dest_active = any(x["role"] == "destination" and x["state"] == ST_ACTIVE and int(x["route_revision"]) == rev for x in live)
+        src_active = any(x["role"] == "source" and x["state"] == ST_ACTIVE and int(x["route_revision"]) == rev for x in live)
+        decision = self._decisions.get(flow_uid)
+        withdrawn = irow is None or bool(irow["deleted"]) or not bool(irow["enabled"])
+        return {
+            "flow_uid": flow_uid,
+            "known": irow is not None,
+            "generation": None if irow is None else int(irow["generation"]),
+            "route_revision": rev,
+            "destination_active": dest_active,
+            "source_active": src_active,
+            # configured: both endpoints ACKed the current revision. dataFresh
+            # is edge evidence (accepted samples) and is NOT derived here.
+            "configured": dest_active and src_active,
+            "cleanup_complete": withdrawn and not effective,
+            "effective_routes": len(effective),
+            "decision": None if decision is None else decision.outcome,
+            "reason": "" if decision is None else decision.reason,
+        }
+
+    # ------------------------------------------------------ operator API
+    def set_board_mapping(self, domain_id: str, resource_id: str, provider_scope: str,
+                          managed_uid: str, external_board_id: str) -> None:
+        """Operator-owned mapping write (never from inventory/IOFlow/agents)."""
+        require_ident(domain_id, "domain_id")
+        require_ident(resource_id, "resource_id")
+        for v, what in ((provider_scope, "provider_scope"), (managed_uid, "managed_uid"),
+                        (external_board_id, "external_board_id")):
+            if not isinstance(v, str) or not v or len(v) > 128:
+                raise ValueError(f"invalid {what}")
+        key = ResourceKey(domain_id, resource_id)
+        with self.store.transaction() as tx:
+            old = tx.board_mapping(domain_id, resource_id)
+            tx.upsert_board_mapping({"domain_id": domain_id, "resource_id": resource_id,
+                                     "provider_scope": provider_scope, "managed_uid": managed_uid,
+                                     "external_board_id": external_board_id})
+        if old is not None and (old["provider_scope"], old["managed_uid"], old["external_board_id"]) != (
+            provider_scope, managed_uid, external_board_id
+        ):
+            # Association change retires routes even without generation change.
+            self.boards.invalidate(key, "mapping changed")
+        self.reconcile_all()
+
+    def remove_board_mapping(self, domain_id: str, resource_id: str) -> None:
+        with self.store.transaction() as tx:
+            tx.delete_board_mapping(domain_id, resource_id)
+        self.boards.invalidate(ResourceKey(domain_id, resource_id), "mapping removed")
+        self.reconcile_all()
+
+    # ------------------------------------------------------------- helpers
+    @staticmethod
+    def _parse_intent(raw: Mapping[str, Any]) -> tuple[FlowIntent, bool]:
+        uid = str(raw["flow_uid"])
+        if not uid or len(uid) > 64:
+            raise AuthorizationError("invalid flow_uid")
+        generation = int(raw["generation"])
+        if generation < 1:
+            raise AuthorizationError("invalid generation")
+        intent = FlowIntent(
+            flow_uid=uid, generation=generation,
+            source_domain=require_ident(raw["source_domain"], "source_domain"),
+            source_resource=require_ident(raw["source_resource"], "source_resource"),
+            destination_domain=require_ident(raw["destination_domain"], "destination_domain"),
+            destination_target=require_ident(raw["destination_target"], "destination_target"),
+            schema=str(raw.get("schema", "sdio.observation.v1")),
+            enabled=raw.get("enabled", True) is True,
+        )
+        return intent, raw.get("deleting") is True
+
+
+__all__ = ["Coordinator", "StoreConflictError"]

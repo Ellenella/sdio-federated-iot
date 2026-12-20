@@ -1,0 +1,17 @@
+# Ubuntu management plane (WSL2 Ubuntu 22.04 on PC A): coordinator, SQLite
+# registry, WAMP service, IOFlow reconciler, Crossbar router.
+# Python 3.12.16 venv. Versions as installed in the Ubuntu .venv (2026-12-20).
+#   uv venv --python 3.12 && uv pip install -r requirements-management.txt
+# Crossbar is Linux-only here; do not install it on the Windows PCs.
+
+crossbar==26.11.1
+autobahn==26.11.2
+twisted==26.10.0
+txaio==26.11.1
+pydantic==2.14.4
+PyYAML==6.0.5
+pytest==9.2.0
+
+# Non-Python, installed separately (versions observed in WSL):
+#   K3s v1.37.3+k3s1 (includes kubectl v1.37.3); the reconciler calls kubectl
+#   Crossplane (crossplane-system) + provider-s4t, Stack4Things/IoTronic pods

@@ -1,0 +1,33 @@
+{
+ "clock": "WSL wall clock, systemd-timesyncd NTP-synced; monotonic converted with one pair at t0",
+ "events_utc": {
+  "coordinator_observed": "2026-12-20T18:53:43.937Z",
+  "install_ack:destination": "2026-12-20T18:53:44.702Z",
+  "install_ack:source": "2026-12-20T18:53:44.905Z",
+  "ioflow_configured": "2026-12-20T18:53:47.263Z",
+  "ioflow_data_fresh": "2026-12-20T18:53:47.263Z",
+  "offered:destination": "2026-12-20T18:53:44.678Z",
+  "offered:source": "2026-12-20T18:53:44.804Z",
+  "route_created:destination": "2026-12-20T18:53:43.942Z",
+  "route_created:source": "2026-12-20T18:53:44.702Z"
+ },
+ "flow": "b-sensor-to-a-remote-1",
+ "flow_uid": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e",
+ "level": "integrated, LAN, real Windows A/B agents (commit 1099d88); management-side measurement only",
+ "new_revision": 30,
+ "note": "offered:* is the latest serve seen at the first 0.1 s sample after the route existed (the DB keeps only the last serve), so it is an upper bound on the first offer",
+ "previous_revision": 29,
+ "run_id": "20261220T185342Z",
+ "seconds_after_t0": {
+  "coordinator_observed": 1.05,
+  "install_ack:destination": 1.815,
+  "install_ack:source": 2.017,
+  "ioflow_configured": 4.376,
+  "ioflow_data_fresh": 4.376,
+  "offered:destination": 1.79,
+  "offered:source": 1.916,
+  "route_created:destination": 1.054,
+  "route_created:source": 1.815
+ },
+ "t0_patch_submitted_utc": "2026-12-20T18:53:42.888Z"
+}

@@ -18,3 +18,17 @@ tickets.env
 *.csr
 results/
 .crossbar/
+
+# Agent tooling, instructions and implementation plans: kept on each PC, never in the shared
+# repository (same policy as main 2b92185)
+.claude/
+.opencode/
+AGENTS.md
+AGENT-START.md
+CLAUDE.md
+CLAUDE.local.md
+skills/
+plans/
+docs/*_claude*
+*claude*plan*
+*plan*claude*

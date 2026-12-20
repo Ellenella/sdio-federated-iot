@@ -1,0 +1,32 @@
+{"ioflow": {"configured": true, "dataFresh": true, "phase": "Configured", "reason": "destination and source ACKed current revision", "routeRevision": 30}, "t": "2026-12-20T19:01:37.218Z"}
+{"routes": [[30, "destination", "active"], [30, "source", "active"]], "t": "2026-12-20T19:01:37.219Z"}
+{"poll_gap_over_3s": [], "t": "2026-12-20T19:01:37.219Z"}
+{"poll_gap_over_3s": ["intersection-a", "intersection-b"], "t": "2026-12-20T19:11:37.961Z"}
+{"routes": [[30, "destination", "retiring"], [30, "source", "retiring"]], "t": "2026-12-20T19:12:36.770Z"}
+{"poll_gap_over_3s": [], "t": "2026-12-20T19:12:36.771Z"}
+{"ioflow": {"configured": false, "dataFresh": false, "phase": "Denied", "reason": "source domain not live: intersection-b", "routeRevision": null}, "t": "2026-12-20T19:12:39.077Z"}
+{"ioflow": {"configured": false, "dataFresh": false, "phase": "Pending", "reason": "waiting for previous revision removal/expiry", "routeRevision": null}, "t": "2026-12-20T19:12:41.110Z"}
+{"ioflow": {"configured": false, "dataFresh": false, "phase": "Pending", "reason": "destination offered (new revision)", "routeRevision": 31}, "t": "2026-12-20T19:12:48.777Z"}
+{"routes": [[31, "destination", "active"], [31, "source", "offered"]], "t": "2026-12-20T19:12:48.777Z"}
+{"routes": [[31, "destination", "active"], [31, "source", "active"]], "t": "2026-12-20T19:12:49.417Z"}
+{"ioflow": {"configured": true, "dataFresh": true, "phase": "Configured", "reason": "destination and source ACKed current revision", "routeRevision": 31}, "t": "2026-12-20T19:12:50.800Z"}
+{"routes": [[31, "destination", "active"]], "t": "2026-12-20T19:14:44.240Z"}
+{"routes": [], "t": "2026-12-20T19:14:44.857Z"}
+{"routes": [[32, "destination", "offered"]], "t": "2026-12-20T19:14:45.481Z"}
+{"ioflow": {"configured": false, "dataFresh": false, "phase": "Pending", "reason": "destination offered (new revision)", "routeRevision": 32}, "t": "2026-12-20T19:14:46.260Z"}
+{"routes": [[32, "destination", "active"], [32, "source", "offered"]], "t": "2026-12-20T19:14:46.266Z"}
+{"ioflow": {"configured": false, "dataFresh": false, "phase": "Pending", "reason": "healthy binding renewed", "routeRevision": 32}, "t": "2026-12-20T19:14:48.502Z"}
+{"routes": [[32, "destination", "active"], [32, "source", "active"]], "t": "2026-12-20T19:14:48.502Z"}
+{"ioflow": {"configured": true, "dataFresh": true, "phase": "Configured", "reason": "destination and source ACKed current revision", "routeRevision": 32}, "t": "2026-12-20T19:14:51.211Z"}
+{"poll_gap_over_3s": ["intersection-b"], "t": "2026-12-20T19:15:32.171Z"}
+{"poll_gap_over_3s": [], "t": "2026-12-20T19:15:33.031Z"}
+{"routes": [[32, "destination", "active"]], "t": "2026-12-20T19:15:33.835Z"}
+{"routes": [], "t": "2026-12-20T19:15:34.537Z"}
+{"ioflow": {"configured": false, "dataFresh": false, "phase": "Pending", "reason": "destination offered (new revision)", "routeRevision": 33}, "t": "2026-12-20T19:15:35.478Z"}
+{"routes": [[33, "destination", "active"], [33, "source", "offered"]], "t": "2026-12-20T19:15:35.478Z"}
+{"ioflow": {"configured": false, "dataFresh": false, "phase": "Pending", "reason": "healthy binding renewed", "routeRevision": 33}, "t": "2026-12-20T19:15:38.294Z"}
+{"poll_gap_over_3s": ["intersection-b"], "t": "2026-12-20T19:15:39.121Z"}
+{"routes": [[33, "destination", "active"], [33, "source", "active"]], "t": "2026-12-20T19:15:39.957Z"}
+{"ioflow": {"configured": true, "dataFresh": false, "phase": "Configured", "reason": "destination and source ACKed current revision", "routeRevision": 33}, "t": "2026-12-20T19:15:40.802Z"}
+{"poll_gap_over_3s": [], "t": "2026-12-20T19:15:40.803Z"}
+{"ioflow": {"configured": true, "dataFresh": true, "phase": "Configured", "reason": "destination and source ACKed current revision", "routeRevision": 33}, "t": "2026-12-20T19:15:43.448Z"}

@@ -154,3 +154,133 @@ def test_reconciler_restart_new_epoch_accepted(h):
     rec1.reconcile_all()
     rec2 = IOFlowReconciler(api=InProcessCoordinatorAPI(h.coord), client=client)
     rec2.reconcile_all()  # new epoch, seq 1 accepted
+
+
+# ---------------------------------------------------------------- management unreachable (spec §10)
+
+class _FlakyAPI:
+    """Wraps the in-process coordinator API; ``down=True`` simulates a control transport failure."""
+
+    def __init__(self, inner):
+        self.inner, self.down, self.calls = inner, False, 0
+
+    def sync_intents(self, request):
+        self.calls += 1
+        if self.down:
+            raise RuntimeError("wamp.error.no_such_procedure")
+        return self.inner.sync_intents(request)
+
+    def flow_status(self, flow_uid):
+        return self.inner.flow_status(flow_uid)
+
+
+def _cond(status_obj, ctype="ManagementUnreachable"):
+    return next((c for c in status_obj.conditions if c["type"] == ctype), None)
+
+
+def _configured_with_flaky(h, *objs):
+    from sdio.reconciler import IOFlowReconciler as R
+    h.register()
+    client = InMemoryIOFlowClient(objects={o.uid: o for o in (objs or (_flow(),))})
+    api = _FlakyAPI(InProcessCoordinatorAPI(h.coord))
+    t = {"now": 1000.0}
+    rec = R(api=api, client=client, clock=lambda: t["now"], wall=lambda: f"2026-12-20T00:00:{int(t['now']) % 60:02d}Z")
+    rec.reconcile_all()
+    _ack_all(h)
+    assert rec.reconcile_all()[0].phase is FlowPhase.CONFIGURED
+    client.objects["flow-uid-1"].status.data_fresh = True   # as if the destination had reported fresh data
+    return rec, client, api, t
+
+
+def test_unreachable_first_pass_adds_condition_and_keeps_last_known_status(h):
+    rec, client, api, t = _configured_with_flaky(h)
+    api.down = True
+    with pytest.raises(NotAuthoritativeError, match="coordinator unreachable"):
+        rec.reconcile_all()
+    st = client.objects["flow-uid-1"].status
+    c = _cond(st)
+    assert c["status"] == "True" and c["reason"] == "ControlTransportFailure"
+    # Not fabricated: phase, configured, dataFresh, revision are the last known values.
+    assert st.phase is FlowPhase.CONFIGURED and st.configured is True and st.data_fresh is True
+    assert st.route_revision == 1 and st.reason == "destination and source ACKed current revision"
+
+
+def test_unreachable_longer_than_longest_lease_degrades(h):
+    from sdio.reconciler import UNREACHABLE_DEGRADE_AFTER_S
+    assert UNREACHABLE_DEGRADE_AFTER_S == 10.0
+    rec, client, api, t = _configured_with_flaky(h)
+    api.down = True
+    for dt in (0.0, 4.0, 10.0):                  # at exactly 10 s: not yet
+        t["now"] = 1000.0 + dt
+        with pytest.raises(NotAuthoritativeError):
+            rec.reconcile_all()
+        assert client.objects["flow-uid-1"].status.phase is FlowPhase.CONFIGURED
+    first_transition = _cond(client.objects["flow-uid-1"].status)["lastTransitionTime"]
+    t["now"] = 1010.5
+    with pytest.raises(NotAuthoritativeError):
+        rec.reconcile_all()
+    st = client.objects["flow-uid-1"].status
+    assert st.phase is FlowPhase.DEGRADED and st.reason == "management unreachable"
+    assert st.data_fresh is False and st.route_revision == 1
+    assert _cond(st)["lastTransitionTime"] == first_transition    # condition did not flap
+
+
+def test_recovery_restores_normal_status_and_clears_condition(h):
+    rec, client, api, t = _configured_with_flaky(h)
+    api.down = True
+    for dt in (0.0, 11.0):
+        t["now"] = 1000.0 + dt
+        with pytest.raises(NotAuthoritativeError):
+            rec.reconcile_all()
+    assert client.objects["flow-uid-1"].status.phase is FlowPhase.DEGRADED
+    api.down = False
+    t["now"] = 1013.0
+    res = rec.reconcile_all()[0]
+    st = client.objects["flow-uid-1"].status
+    assert res.phase is FlowPhase.CONFIGURED and st.reason != "management unreachable"
+    assert _cond(st)["status"] == "False" and _cond(st)["reason"] == "CoordinatorReachable"
+    # The outage clock restarts: a new failure is "first pass" again, not Degraded.
+    api.down = True
+    t["now"] = 1014.0
+    with pytest.raises(NotAuthoritativeError):
+        rec.reconcile_all()
+    assert client.objects["flow-uid-1"].status.phase is FlowPhase.CONFIGURED
+
+
+def test_unreachable_does_not_degrade_disabled_denied_or_deleting_flows(h):
+    rec, client, api, t = _configured_with_flaky(h)
+    obj = client.objects["flow-uid-1"]
+    obj.spec = IOFlowSpec(**{**obj.spec.__dict__, "enabled": False})
+    rec.reconcile_all()
+    assert obj.status.phase is FlowPhase.PENDING and obj.status.reason == "disabled"
+    api.down = True
+    for dt in (0.0, 11.0):
+        t["now"] = 1000.0 + dt
+        with pytest.raises(NotAuthoritativeError):
+            rec.reconcile_all()
+    assert obj.status.phase is FlowPhase.PENDING and obj.status.reason == "disabled"
+    assert _cond(obj.status)["status"] == "True"
+
+
+def test_unreachable_status_patch_failure_is_tolerated(h):
+    rec, client, api, t = _configured_with_flaky(h)
+    api.down = True
+
+    def boom(*_a, **_k):
+        raise RuntimeError("k8s down")
+    client.patch_status = boom
+    with pytest.raises(NotAuthoritativeError):
+        rec.reconcile_all()
+
+
+def test_status_conditions_roundtrip_through_mapping():
+    from sdio.ioflow import IOFlowStatus
+    raw = {"metadata": {"uid": "u", "name": "n", "namespace": "sdio", "generation": 2},
+           "spec": {"sourceDomain": "intersection-b", "sourceResource": "sensor-b", "destinationDomain":
+                    "intersection-a", "destinationTarget": "upstream-traffic"},
+           "status": {"phase": "Degraded", "conditions": [{"type": "ManagementUnreachable", "status": "True",
+                                                           "reason": "ControlTransportFailure", "message": "m",
+                                                           "lastTransitionTime": "2026-12-20T00:00:00Z"}]}}
+    obj = IOFlowObject.from_mapping(raw)
+    assert obj.status.to_dict()["conditions"] == raw["status"]["conditions"]
+    assert IOFlowStatus().to_dict()["conditions"] == []

@@ -98,6 +98,28 @@ spec:
                   type: boolean
                 cleanupComplete:
                   type: boolean
+                conditions:
+                  type: array
+                  maxItems: 8
+                  items:
+                    type: object
+                    required: [type, status]
+                    properties:
+                      type:
+                        type: string
+                        maxLength: 64
+                      status:
+                        type: string
+                        enum: ["True", "False", "Unknown"]
+                      reason:
+                        type: string
+                        maxLength: 128
+                      message:
+                        type: string
+                        maxLength: 512
+                      lastTransitionTime:
+                        type: string
+                        format: date-time
       additionalPrinterColumns:
         - name: Phase
           type: string

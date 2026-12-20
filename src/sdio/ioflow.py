@@ -46,6 +46,9 @@ class IOFlowStatus:
     configured: bool = False
     data_fresh: bool = False
     cleanup_complete: bool = False
+    # Kubernetes-style conditions ({type, status, reason, message, lastTransitionTime});
+    # used for ManagementUnreachable (spec §10).
+    conditions: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -56,6 +59,7 @@ class IOFlowStatus:
             "configured": self.configured,
             "dataFresh": self.data_fresh,
             "cleanupComplete": self.cleanup_complete,
+            "conditions": [dict(c) for c in self.conditions],
         }
 
 
@@ -97,6 +101,7 @@ class IOFlowObject:
             configured=bool(status_raw.get("configured", False)),
             data_fresh=bool(status_raw.get("dataFresh", False)),
             cleanup_complete=bool(status_raw.get("cleanupComplete", False)),
+            conditions=[dict(c) for c in status_raw.get("conditions") or [] if isinstance(c, Mapping)],
         )
         return cls(
             uid=str(meta["uid"]),

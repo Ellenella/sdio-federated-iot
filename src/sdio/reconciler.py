@@ -14,17 +14,51 @@
 - The finalizer is removed only after the coordinator reports
   cleanup_complete (removal ACKs or proven conservative expiry).
 - Flow deletion never deletes, updates or unmaps a board.
+- Control transport failure (spec §10): the coordinator could not be asked, so
+  endpoint state is NOT fabricated. The first failed pass only adds the
+  ManagementUnreachable condition to the last known status; once the coordinator
+  has been unreachable longer than the longest lease (every grant has expired at
+  the agents by then), enabled flows go Degraded with dataFresh=false and reason
+  "management unreachable". The next successful pass writes normal status and
+  sets the condition False.
 """
 
 from __future__ import annotations
 
+import copy
+import logging
+import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Mapping, Optional, Protocol
+from datetime import datetime, timezone
+from typing import Any, Callable, Mapping, Optional, Protocol
 
-from federation.contracts import ROLE_RECONCILER, SessionInfo, is_valid_ident
+from federation.contracts import MAX_ENDPOINT_LEASE_S, ROLE_RECONCILER, SessionInfo, is_valid_ident
 from federation.errors import NotAuthoritativeError
 from sdio.ioflow import IOFLOW_FINALIZER, FlowPhase, IOFlowObject, IOFlowStatus
+
+log = logging.getLogger("sdio.reconciler")
+
+COND_MANAGEMENT_UNREACHABLE = "ManagementUnreachable"
+# Longer than any grant can outlive its last renewal: degrade only after this.
+UNREACHABLE_DEGRADE_AFTER_S = float(MAX_ENDPOINT_LEASE_S)
+REASON_MANAGEMENT_UNREACHABLE = "management unreachable"
+_DEGRADABLE = (FlowPhase.CONFIGURED, FlowPhase.DATA_FRESH, FlowPhase.PENDING, FlowPhase.DEGRADED)
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def set_condition(conditions: list[dict[str, Any]], ctype: str, status: str, reason: str, message: str,
+                  now: str) -> list[dict[str, Any]]:
+    """Return a copy with ``ctype`` set; lastTransitionTime changes only when status does."""
+    out = [dict(c) for c in conditions if c.get("type") != ctype]
+    prev = next((c for c in conditions if c.get("type") == ctype), None)
+    since = prev.get("lastTransitionTime") if prev and prev.get("status") == status else None
+    out.append({"type": ctype, "status": status, "reason": reason, "message": message[:512],
+                "lastTransitionTime": since or now})
+    return out
 
 
 class IOFlowClient(Protocol):
@@ -78,6 +112,9 @@ class IOFlowReconciler:
     client: IOFlowClient
     epoch: str = field(default_factory=lambda: uuid.uuid4().hex)
     _seq: int = 0
+    clock: Callable[[], float] = time.monotonic
+    wall: Callable[[], str] = _utc_now
+    _unreachable_since: Optional[float] = None
 
     def reconcile_all(self) -> list[ReconcileResult]:
         try:
@@ -113,7 +150,14 @@ class IOFlowReconciler:
             })
 
         self._seq += 1
-        reply = self.api.sync_intents({"epoch": self.epoch, "seq": self._seq, "full": True, "intents": intents})
+        try:
+            reply = self.api.sync_intents({"epoch": self.epoch, "seq": self._seq, "full": True, "intents": intents})
+        except Exception as exc:  # noqa: BLE001 - control transport failure (spec §10)
+            self._mark_unreachable([e[0] for e in entries], exc)
+            raise NotAuthoritativeError(f"coordinator unreachable: {exc}") from exc
+        if self._unreachable_since is not None:
+            log.info("coordinator reachable again after %.1fs", self.clock() - self._unreachable_since)
+        self._unreachable_since = None
         statuses: Mapping[str, Mapping[str, Any]] = reply.get("statuses") or {}
 
         results = []
@@ -121,9 +165,41 @@ class IOFlowReconciler:
             results.append(self._apply(obj, invalid, finalizer_ok, statuses.get(obj.uid)))
         return results
 
+    def _mark_unreachable(self, objs: list[IOFlowObject], exc: Exception) -> None:
+        """Status-only reaction to a failed sync; never touches routes or spec."""
+        now = self.clock()
+        first = self._unreachable_since is None
+        if first:
+            self._unreachable_since = now
+        down = now - self._unreachable_since
+        degrade = down > UNREACHABLE_DEGRADE_AFTER_S
+        msg = f"coordinator not reachable for {down:.1f}s: {exc}"
+        for obj in objs:
+            st = copy.deepcopy(obj.status)
+            before = (st.phase, st.data_fresh, any(c.get("type") == COND_MANAGEMENT_UNREACHABLE
+                                                   and c.get("status") == "True" for c in st.conditions))
+            st.conditions = set_condition(st.conditions, COND_MANAGEMENT_UNREACHABLE, "True",
+                                          "ControlTransportFailure", msg, self.wall())
+            if degrade and obj.spec.enabled and not obj.deleting and st.phase in _DEGRADABLE:
+                st.phase, st.reason = FlowPhase.DEGRADED, REASON_MANAGEMENT_UNREACHABLE
+            if degrade:
+                st.data_fresh = False   # no fresh evidence can exist without the coordinator
+            st.observed_generation = st.observed_generation or obj.generation
+            try:
+                self.client.patch_status(obj, st)
+            except Exception as pexc:  # noqa: BLE001 - K8s may be down too; retried next pass
+                log.warning("status patch for %s failed while coordinator unreachable: %s", obj.uid, pexc)
+                continue
+            after = (st.phase, st.data_fresh, True)
+            if before != after:
+                log.warning("flow %s: ManagementUnreachable (%.1fs) phase=%s dataFresh=%s",
+                            obj.uid, down, st.phase.value, st.data_fresh)
+
     def _apply(self, obj: IOFlowObject, invalid: Optional[str], finalizer_ok: bool,
                st: Optional[Mapping[str, Any]]) -> ReconcileResult:
         status = IOFlowStatus(observed_generation=obj.generation)
+        status.conditions = set_condition(obj.status.conditions, COND_MANAGEMENT_UNREACHABLE, "False",
+                                          "CoordinatorReachable", "coordinator answered the last sync", self.wall())
         if invalid is not None:
             status.phase, status.reason = FlowPhase.INVALID, invalid
         elif st is None:

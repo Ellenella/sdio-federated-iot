@@ -42,3 +42,12 @@ class StoreConflictError(FederationError):
 class BoardMappingRejectedError(FederationError):
     """Operator board mapping refused (not allowlisted, Device absent/unprovisioned,
     board ID not the one the provider recorded, or board already mapped)."""
+
+
+class StaleSessionError(StaleFenceError):
+    """Payload session is not the domain's current registration (sdio.error.stale_session)."""
+
+
+class StaleRevisionError(StaleFenceError):
+    """ACK for a revision that is unknown, retired or not offered to this session
+    (sdio.error.stale_revision)."""

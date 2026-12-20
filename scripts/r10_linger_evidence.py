@@ -100,7 +100,7 @@ def main() -> int:
     h.log(f"post-boot state {json.dumps(pre, default=str)}")
 
     s0 = h.status()
-    agents = [h.Agent("intersection-a", "--local", "remote-input-1", "remote-input-2"),
+    agents = [h.Agent("intersection-a", "--local", "upstream-traffic"),
               h.Agent("intersection-b", "--export", h.RESOURCE)]
     try:
         t = time.monotonic()

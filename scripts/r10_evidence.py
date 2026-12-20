@@ -230,7 +230,7 @@ def main() -> int:
     if not any(m["resource_id"] == RESOURCE for m in lst.get("mappings", [])):
         op("set", DOMAIN, RESOURCE, DEVICE)
 
-    agents = [Agent("intersection-a", "--local", "remote-input-1", "remote-input-2"),
+    agents = [Agent("intersection-a", "--local", "upstream-traffic"),
               Agent("intersection-b", "--export", RESOURCE)]
     rogue_created = False
     finished = False

@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Optional
 
-from federation.contracts import InventoryResource, ResourceKey
+from federation.contracts import KIND_CONTROLLER_INPUT, OBSERVATION_SCHEMA, InventoryResource, ResourceKey
 from federation.errors import PolicyDeniedError
 
 
@@ -28,13 +28,14 @@ class FlowIntent:
 class PolicyEngine:
     """Independent of domain liveness: missing export still denies."""
 
-    allowed_schemas: frozenset[str] = frozenset({"sdio.observation.v1"})
+    allowed_schemas: frozenset[str] = frozenset({OBSERVATION_SCHEMA})
 
     def evaluate(
         self,
         intent: FlowIntent,
         *,
         source_inventory: Iterable[InventoryResource],
+        destination_inventory: Iterable[InventoryResource] = (),
         destination_alive: bool,
         source_alive: bool,
     ) -> None:
@@ -56,6 +57,18 @@ class PolicyEngine:
         if not source.exportable:
             raise PolicyDeniedError(
                 f"source not exportable: {intent.source_domain}/{intent.source_resource}"
+            )
+        src_schema = (source.metadata or {}).get("schema")
+        if src_schema is not None and src_schema != intent.schema:
+            raise PolicyDeniedError(f"source schema {src_schema} does not match flow schema {intent.schema}")
+        # Spec §6: target domain and input must be registered (controller-input with this slot).
+        if not any(
+            d.domain_id == intent.destination_domain and d.kind == KIND_CONTROLLER_INPUT
+            and (d.metadata or {}).get("slot") == intent.destination_target
+            for d in destination_inventory
+        ):
+            raise PolicyDeniedError(
+                f"destination input not registered: {intent.destination_domain}/{intent.destination_target}"
             )
         # Liveness checked separately for discovery vs grant; grant path requires both.
         if not source_alive:

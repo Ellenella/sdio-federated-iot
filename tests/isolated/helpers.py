@@ -18,6 +18,20 @@ from federation.contracts import (
 from federation.coordinator import Coordinator
 
 A, B = "intersection-a", "intersection-b"
+SCHEMA = "traffic.observation.v1"
+# A's registered input slots (spec §8.1 controller-input; internal inventory names).
+A_INVENTORY = [
+    {"resource_id": "light-a", "kind": "actuator", "exportable": False},
+    {"resource_id": "controller-a-remote-input", "kind": "controller-input", "exportable": False,
+     "metadata": {"capability": "vehicle-count", "schema": SCHEMA, "slot": "remote-input-1"}},
+    {"resource_id": "controller-a-remote-input-2", "kind": "controller-input", "exportable": False,
+     "metadata": {"capability": "vehicle-count", "schema": SCHEMA, "slot": "remote-input-2"}},
+]
+
+
+def b_inventory(exportable: bool = True) -> list:
+    return [{"resource_id": "sensor-b", "kind": "sensor", "exportable": exportable,
+             "metadata": {"capability": "vehicle-count", "schema": SCHEMA}}]
 RECONCILER = SessionInfo(domain_id="sdio-reconciler", session_id="rec-1",
                          authid="sdio-reconciler", authrole=ROLE_RECONCILER)
 
@@ -29,7 +43,7 @@ def agent_session(domain_id: str, session_id: str = "sess-1") -> SessionInfo:
 def intent(uid: str = "flow-1", generation: int = 1, target: str = "remote-input-1",
            enabled: bool = True, deleting: bool = False, src_res: str = "sensor-b") -> dict[str, Any]:
     return {"flow_uid": uid, "generation": generation, "source_domain": B, "source_resource": src_res,
-            "destination_domain": A, "destination_target": target, "schema": "sdio.observation.v1",
+            "destination_domain": A, "destination_target": target, "schema": SCHEMA,
             "enabled": enabled, "deleting": deleting}
 
 
@@ -49,9 +63,9 @@ class Harness:
 
     def register(self, which: str = "ab", exportable: bool = True) -> None:
         if "a" in which:
-            self.coord.register(self.a, [{"resource_id": "light-a", "kind": "actuator", "exportable": False}])
+            self.coord.register(self.a, A_INVENTORY)
         if "b" in which:
-            self.coord.register(self.b, [{"resource_id": "sensor-b", "kind": "sensor", "exportable": exportable}])
+            self.coord.register(self.b, b_inventory(exportable))
 
     def sync(self, *intents: dict[str, Any]) -> dict[str, Any]:
         self.seq += 1

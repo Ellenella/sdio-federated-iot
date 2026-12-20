@@ -355,7 +355,7 @@ def test_non_operators_cannot_touch_mappings(op, caller):
     for proc in (PROC_OP_SET_BOARD_MAPPING, PROC_OP_LIST_BOARD_MAPPINGS, PROC_OP_BOARD_STATUS):
         with pytest.raises(RpcError) as e:
             rpc.dispatch(proc, caller, {"domain_id": B, "resource_id": "sensor-b"}, resolved=("s4t", "u", UUID))
-        assert e.value.uri == "sdio.error.not_authorized"
+        assert e.value.uri == "sdio.error.denied"
     with pytest.raises(RpcError):
         rpc.resolve_mapping(caller, {"device": "board-1"})
     with pytest.raises(AuthorizationError):

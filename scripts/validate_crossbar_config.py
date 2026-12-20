@@ -28,7 +28,7 @@ def expected_roles() -> dict[str, dict[str, set[str]]]:
     roles: dict[str, dict[str, set[str]]] = {}
     for d in DOMAINS:
         roles[c.router_agent_role(d)] = {
-            "call": set(c.COORDINATOR_CALLABLE_BY_AGENT),
+            "call": set(c.agent_callable_uris(d)),
             "register": {c.agent_proc_uri(d, k) for k in c.AGENT_PROC_KINDS},
         }
     roles[c.ROLE_COORDINATOR] = {

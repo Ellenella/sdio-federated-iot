@@ -352,6 +352,11 @@ class Repo:
     def offer(self, offer_seq: int) -> Optional[sqlite3.Row]:
         return self.c.execute("SELECT * FROM offers WHERE offer_seq=?", (offer_seq,)).fetchone()
 
+    def latest_offer(self, flow_uid: str, rev: int, role: str, session_id: str) -> Optional[sqlite3.Row]:
+        return self.c.execute(
+            "SELECT * FROM offers WHERE flow_uid=? AND route_revision=? AND role=? AND session_id=? "
+            "ORDER BY offer_seq DESC LIMIT 1", (flow_uid, rev, role, session_id)).fetchone()
+
     def confirm_lower_deadline(self, flow_uid: str, rev: int, role: str, lower: float) -> None:
         self.c.execute(
             """

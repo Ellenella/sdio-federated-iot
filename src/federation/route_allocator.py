@@ -52,7 +52,7 @@ from federation.contracts import (
     RouteRemoval,
     RouteRole,
 )
-from federation.errors import BoardIneligibleError, PolicyDeniedError, StaleFenceError
+from federation.errors import BoardIneligibleError, PolicyDeniedError, StaleRevisionError, StaleSessionError
 from federation.policy import FlowIntent, PolicyEngine
 from federation.sqlite_store import (
     EFFECTIVE_STATES,
@@ -181,8 +181,9 @@ class RouteAllocator:
         src_sess = self._live_session(tx, intent.source_domain, now)
         dst_sess = self._live_session(tx, intent.destination_domain, now)
         inventory = [inventory_item(r) for r in tx.domain_inventory(intent.source_domain)]
+        dest_inventory = [inventory_item(r) for r in tx.domain_inventory(intent.destination_domain)]
         try:
-            self.policy.evaluate(intent, source_inventory=inventory,
+            self.policy.evaluate(intent, source_inventory=inventory, destination_inventory=dest_inventory,
                                  destination_alive=dst_sess is not None,
                                  source_alive=src_sess is not None)
         except PolicyDeniedError as exc:
@@ -239,6 +240,14 @@ class RouteAllocator:
                 if lease < 1:
                     continue
                 seq = tx.record_offer(r, lease, now, self.upper_margin_s)
+                if r["state"] == ST_ACTIVE:
+                    # Spec §8.2/§9: one install ACK per revision; a same-revision renewal
+                    # extends the endpoint's lease without a new ACK. The coordinator's
+                    # estimate of the endpoint deadline (used to cap the SOURCE grant) is
+                    # served time minus the RPC timeout plus the lease (§9.3 allows this
+                    # conservative estimate; both endpoints enforce their own deadlines).
+                    tx.confirm_lower_deadline(r["flow_uid"], int(r["route_revision"]), r["role"],
+                                              now - self.max_poll_latency_s + lease)
                 admitted = json.loads(r["admitted_json"] or "null") or {}
                 assignments.append(RouteAssignment(
                     flow_uid=r["flow_uid"], flow_generation=int(r["flow_generation"]),
@@ -274,18 +283,20 @@ class RouteAllocator:
 
     # ---------------------------------------------------------------------- ack
     def apply_ack(self, ack: RouteAck) -> None:
-        """Fence domain/session/revision/offer; no stale ACK replay."""
+        """Fence domain/session/revision; no stale ACK replay. ``offer_seq`` is optional
+        (internal callers): without it the ACK binds to the latest offer of this route to
+        this session (spec ACK = exact UID/revision/session)."""
         now = self.clock.monotonic()
         with self.store.transaction() as tx:
             self._sweep(tx, now)
             r = tx.route(ack.flow_uid, ack.route_revision, ack.role.value)
-            if r is None:
-                raise StaleFenceError("ACK for unknown route revision")
-            if r["domain_id"] != ack.domain_id:
-                raise StaleFenceError("ACK domain mismatch")
             active = tx.active_session(ack.domain_id)
             if active is None or active["session_id"] != ack.session_id:
-                raise StaleFenceError("ACK session is not the domain's active session")
+                raise StaleSessionError("ACK session is not the domain's active session")
+            if r is None:
+                raise StaleRevisionError("ACK for unknown route revision")
+            if r["domain_id"] != ack.domain_id:
+                raise StaleRevisionError("ACK domain mismatch")
 
             if ack.kind is AckKind.REMOVAL:
                 if r["state"] in TERMINAL_STATES:
@@ -302,20 +313,29 @@ class RouteAllocator:
 
             # INSTALL
             if r["session_id"] != ack.session_id:
-                raise StaleFenceError("install ACK from a session the route was not offered to")
+                raise StaleRevisionError("install ACK from a session the route was not offered to")
             if r["state"] not in LIVE_STATES:
-                raise StaleFenceError(f"install ACK for {r['state']} revision rejected")
+                raise StaleRevisionError(f"install ACK for {r['state']} revision rejected")
+            if ack.result != "ok":
+                # The endpoint could not install (e.g. slot_conflict): withdraw this revision.
+                # A failed destination also withdraws its source (sweep).
+                self._retire_rows(tx, [r], f"install failed: {ack.result}", now)
+                tx.record_ack(ack.flow_uid, ack.route_revision, ack.role.value, ack.kind.value,
+                              ack.domain_id, ack.session_id, ack.offer_seq, now)
+                self._sweep(tx, now)
+                return
             if ack.offer_seq is None:
-                raise StaleFenceError("install ACK must echo offer_seq")
-            offer = tx.offer(int(ack.offer_seq))
+                offer = tx.latest_offer(ack.flow_uid, ack.route_revision, ack.role.value, ack.session_id)
+            else:
+                offer = tx.offer(int(ack.offer_seq))
             if offer is None or (offer["flow_uid"], int(offer["route_revision"]), offer["role"], offer["session_id"]) != (
                 ack.flow_uid, ack.route_revision, ack.role.value, ack.session_id
             ):
-                raise StaleFenceError("install ACK offer_seq does not match this route/session")
+                raise StaleRevisionError("install ACK does not match a served offer of this route/session")
             if ack.role is RouteRole.SOURCE:
                 dest = tx.route(ack.flow_uid, ack.route_revision, DEST)
                 if dest is None or dest["state"] != ST_ACTIVE:
-                    raise StaleFenceError("source install ACK before destination install ACK denied")
+                    raise StaleRevisionError("source install ACK before destination install ACK denied")
             lower = float(offer["served_mono"]) - self.max_poll_latency_s + int(offer["lease_s"])
             tx.confirm_lower_deadline(ack.flow_uid, ack.route_revision, ack.role.value, lower)
             tx.record_ack(ack.flow_uid, ack.route_revision, ack.role.value, ack.kind.value,

@@ -40,6 +40,7 @@ from federation.contracts import (
     ResourceKey,
     RouteAck,
     RouteRole,
+    OBSERVATION_SCHEMA,
     RunProfile,
     SessionInfo,
     require_ident,
@@ -64,6 +65,9 @@ from federation.wamp_authz import WampAuthorizer
 
 MAX_INVENTORY_ITEMS = 256
 MAX_METADATA_BYTES = 2048
+# Destination report counts as fresh data if its last valid sample is at most this old
+# (spec §9.4 consumer reception timeout), advanced by time since the report arrived.
+DATA_FRESH_MAX_AGE_S = 5.0
 
 
 @dataclass
@@ -79,6 +83,9 @@ class Coordinator:
     _decisions: dict[str, FlowDecision] = field(default_factory=dict)
     _sync_epoch: Optional[str] = None
     _sync_seq: int = -1
+    # Latest poll health per domain (spec §8.2): (received_mono, sensor_health, route_health).
+    # Cooperative evidence for status/discovery only; never grants authority.
+    _health: dict[str, tuple[float, tuple, tuple]] = field(default_factory=dict)
 
     @classmethod
     def create(cls, store: SqliteStore, *, profile: RunProfile = RunProfile.ISOLATED,
@@ -185,6 +192,68 @@ class Coordinator:
         except FailClosedError as exc:
             return PollResult(PollOutcomeKind.ERROR, poll_started_mono=started, detail=f"fail-closed: {exc}")
 
+    def record_health(self, caller: SessionInfo, sensor_health: tuple, route_health: tuple) -> None:
+        """Keep the latest health report of the caller's CURRENT session only."""
+        with self.store.read() as r:
+            active = r.active_session(caller.domain_id)
+        if active is not None and active["session_id"] == caller.session_id:
+            self._health[caller.domain_id] = (self.clock.monotonic(), tuple(sensor_health), tuple(route_health))
+
+    def _sensor_fresh(self, domain_id: str, resource_id: str) -> Optional[bool]:
+        h = self._health.get(domain_id)
+        if h is None:
+            return None
+        for s in h[1]:
+            if s.get("resource_id") == resource_id:
+                return bool(s.get("fresh")) and s.get("export") is True
+        return None
+
+    def _data_fresh(self, flow_uid: str, revision: Optional[int], dest_domain: Optional[str]) -> bool:
+        if revision is None or dest_domain is None:
+            return False
+        h = self._health.get(dest_domain)
+        if h is None:
+            return False
+        elapsed = self.clock.monotonic() - h[0]
+        for rh in h[2]:
+            if rh.get("uid") == flow_uid and rh.get("revision") == revision and rh.get("role") == "destination":
+                age_ms = rh.get("last_valid_sample_age_ms")
+                return (age_ms is not None and int(rh.get("accepted_count") or 0) > 0
+                        and age_ms / 1000.0 + elapsed <= DATA_FRESH_MAX_AGE_S)
+        return False
+
+    def discover_resources(self, caller: SessionInfo, source_domain: str, capability: str,
+                           schema: str) -> list[tuple[str, str, bool]]:
+        """Spec §8.1 discovery: (domain, resource, available) of authorized, compatible
+        resources of ``source_domain``. ``available`` = source domain live AND its last
+        sensor report fresh (liveness and freshness are distinct). Denied or incompatible
+        resources are simply absent; no host details are disclosed."""
+        self.authz.require_call(caller, PROC_DISCOVER, claimed_domain=caller.domain_id)
+        if source_domain == caller.domain_id:
+            return []
+        now = self.clock.monotonic()
+        out: list[tuple[str, str, bool]] = []
+        with self.store.read() as r:
+            sess = r.active_session(source_domain)
+            live = (sess is not None and sess["last_seen_mono"] is not None
+                    and now - float(sess["last_seen_mono"]) <= self.allocator.liveness_s)
+            for raw in r.domain_inventory(source_domain):
+                meta = raw.get("metadata") or {}
+                if raw.get("kind") != "sensor" or meta.get("capability") != capability or meta.get("schema") != schema:
+                    continue
+                key = ResourceKey(source_domain, raw["resource_id"])
+                board_ok = True
+                if self.boards.integrated:
+                    try:
+                        self.boards.eligible(key, mapping_from_row(key, r.board_mapping(*key.as_tuple())))
+                    except Exception:  # noqa: BLE001
+                        board_ok = False
+                if self.policy.may_disclose(resource=key, inventory=[inventory_item(raw)],
+                                            board_eligible=board_ok, integrated=self.boards.integrated):
+                    fresh = self._sensor_fresh(source_domain, raw["resource_id"])
+                    out.append((source_domain, raw["resource_id"], bool(live and fresh is not False)))
+        return out
+
     @staticmethod
     def require_authoritative_poll(result: PollResult) -> list:
         if not result.is_authoritative:
@@ -206,6 +275,8 @@ class Coordinator:
             domain_id=caller.domain_id,
             session_id=caller.session_id,
             offer_seq=None if seq is None else int(seq),
+            result=str(payload.get("result", "ok")),
+            reason=payload.get("reason"),
         )
         self.allocator.apply_ack(ack)
         return {"ok": True}
@@ -282,6 +353,7 @@ class Coordinator:
             effective = r.routes_for_flow(flow_uid, EFFECTIVE_STATES)
             live = [x for x in effective if x["state"] in LIVE_STATES]
         rev = max((int(x["route_revision"]) for x in live), default=None)
+        dest_domain = None if irow is None else json.loads(irow["spec_json"]).get("destination_domain")
         dest_active = any(x["role"] == "destination" and x["state"] == ST_ACTIVE and int(x["route_revision"]) == rev for x in live)
         src_active = any(x["role"] == "source" and x["state"] == ST_ACTIVE and int(x["route_revision"]) == rev for x in live)
         decision = self._decisions.get(flow_uid)
@@ -296,6 +368,8 @@ class Coordinator:
             # configured: both endpoints ACKed the current revision. dataFresh
             # is edge evidence (accepted samples) and is NOT derived here.
             "configured": dest_active and src_active,
+            # Edge evidence: the destination reported accepted samples for this revision.
+            "data_fresh": dest_active and src_active and self._data_fresh(flow_uid, rev, dest_domain),
             "cleanup_complete": withdrawn and not effective,
             "effective_routes": len(effective),
             "decision": None if decision is None else decision.outcome,
@@ -403,7 +477,7 @@ class Coordinator:
             source_resource=require_ident(raw["source_resource"], "source_resource"),
             destination_domain=require_ident(raw["destination_domain"], "destination_domain"),
             destination_target=require_ident(raw["destination_target"], "destination_target"),
-            schema=str(raw.get("schema", "sdio.observation.v1")),
+            schema=str(raw.get("schema", OBSERVATION_SCHEMA)),
             enabled=raw.get("enabled", True) is True,
         )
         return intent, raw.get("deleting") is True

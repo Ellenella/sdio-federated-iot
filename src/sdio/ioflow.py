@@ -33,7 +33,7 @@ class IOFlowSpec:
     source_resource: str
     destination_domain: str
     destination_target: str
-    schema: str = "sdio.observation.v1"
+    schema: str = "traffic.observation.v1"
     enabled: bool = True
 
 
@@ -85,7 +85,7 @@ class IOFlowObject:
             source_resource=str(spec_raw["sourceResource"]),
             destination_domain=str(spec_raw["destinationDomain"]),
             destination_target=str(spec_raw["destinationTarget"]),
-            schema=str(spec_raw.get("schema", "sdio.observation.v1")),
+            schema=str(spec_raw.get("schema", "traffic.observation.v1")),
             enabled=spec_raw.get("enabled", True) is True,
         )
         phase = FlowPhase(status_raw.get("phase", FlowPhase.PENDING.value))

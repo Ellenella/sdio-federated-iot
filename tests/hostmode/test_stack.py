@@ -2,7 +2,8 @@
 
 Loopback WSS on a free port and a Unix service socket, with THROWAWAY test
 credentials generated into a temp dir and deleted afterwards. Nothing binds
-a LAN address. NOT R01-R10, LAN, Windows or provider evidence.
+a LAN address. Contract: sdio-spec-v1 (spec §8 URIs and payloads).
+NOT R01-R10, LAN, Windows or provider evidence.
 
     .venv/bin/python -m pytest -p no:cacheprovider -q -m hostmode tests/hostmode
 """
@@ -194,7 +195,7 @@ def test_probe_allowed_and_denied_matrix(stack, domain):
     res = json.loads(out.stdout.strip().splitlines()[-1])
     failed = [c for c in res["checks"] if not c["pass"]]
     assert res["passed"] and not failed, failed
-    assert len(res["checks"]) >= 18
+    assert len(res["checks"]) >= 21
 
 
 def test_refused_joins(stack, tmp_path):
@@ -258,9 +259,10 @@ def test_route_lifecycle_destination_first_no_overlap_cleanup(stack):
             raise AssertionError(f"timeout: {what}: {st}")
 
         # reconciler may not call agent-facing procedures
-        with pytest.raises(Exception) as ei:
-            await s.call("sdio.coordinator.v1.poll_assignments", {})
-        assert getattr(ei.value, "error", "") == "wamp.error.not_authorized"
+        for uri in ("sdio.domain.a.poll", "sdio.domain.b.register"):
+            with pytest.raises(Exception) as ei:
+                await s.call(uri, {})
+            assert getattr(ei.value, "error", "") == "wamp.error.not_authorized"
 
         st = await until(lambda x: x["configured"], 15, "configured rev 1", [flow(1, "remote-input-1")])
         assert st["route_revision"] == 1
@@ -288,18 +290,33 @@ def test_route_lifecycle_destination_first_no_overlap_cleanup(stack):
 
 
 def test_snapshot_correlated_and_authorized(stack):
+    """Spec §8.1: snapshot -> coordinator authorizes -> source read_local {resource_id,
+    request_id} -> {request_id, observation} or {request_id, error}. Uses B's reference
+    agent (still running from the lifecycle test) as the source."""
+    import uuid
+
     async def scenario():
         s, _ = await stack.join("intersection-a")
         try:
-            await s.call("sdio.coordinator.v1.register", {"inventory": []})
-            r = await s.call("sdio.coordinator.v1.request_snapshot", {
-                "source_domain": "intersection-b", "source_resource": "sensor-b", "correlation_id": "hm-1"})
-            assert r["correlation_id"] == "hm-1" and r["resource_id"] == "sensor-b"
-            for bad in ({"source_domain": "intersection-b", "source_resource": "nope", "correlation_id": "x"},
-                        {"source_domain": "intersection-a", "source_resource": "remote-input-1", "correlation_id": "y"}):
-                with pytest.raises(Exception) as ei:
-                    await s.call("sdio.coordinator.v1.request_snapshot", bad)
-                assert getattr(ei.value, "error", "") == "sdio.error.denied"
+            reg = await s.call("sdio.domain.a.register", {"agent_instance": str(uuid.uuid4()), "resources": [
+                {"id": "input-upstream-traffic", "kind": "controller-input", "capability": "vehicle-count",
+                 "schema": "traffic.observation.v1", "slot": "upstream-traffic", "export": False}]})
+            sid = reg["session_id"]
+            await s.call("sdio.domain.a.poll", {"session_id": sid, "sensor_health": [], "route_health": []})
+            rid = str(uuid.uuid4())
+            r = await s.call("sdio.domain.a.snapshot", {"session_id": sid, "source_domain": "intersection-b",
+                                                         "resource_id": "sensor-b", "request_id": rid})
+            assert r["request_id"] == rid and r["observation"]["resource_id"] == "sensor-b", r
+            assert r["observation"]["domain_id"] == "intersection-b" and "error" not in r
+            for bad in ({"source_domain": "intersection-b", "resource_id": "nope"},
+                        {"source_domain": "intersection-a", "resource_id": "input-upstream-traffic"}):
+                rid = str(uuid.uuid4())
+                out = await s.call("sdio.domain.a.snapshot", {"session_id": sid, "request_id": rid, **bad})
+                assert out == {"request_id": rid, "error": {"code": "sdio.error.denied", "message": None}}, out
+            with pytest.raises(Exception) as ei:   # provisional payload is invalid now
+                await s.call("sdio.domain.a.snapshot", {"source_domain": "intersection-b",
+                                                         "source_resource": "sensor-b", "correlation_id": "x"})
+            assert getattr(ei.value, "error", "") == "sdio.error.invalid"
         finally:
             s.leave()
     run(scenario())

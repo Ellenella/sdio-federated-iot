@@ -70,6 +70,20 @@ def build_integrated(board: dict, clock):  # pragma: no cover - runtime only
     return bg.start(), authority
 
 
+def peer_endpoints(cfg: dict) -> dict[str, tuple[str, int]]:
+    """Operator-owned advertised peer brokers per destination domain (spec §6, amendment
+    A4): ``[peer_endpoints] intersection-a = "intersection-a.lab:8883"``. Defaults to the
+    spec example. Never taken from an agent or requester."""
+    from federation.contracts import DEFAULT_PEER_ENDPOINTS
+    out = dict(DEFAULT_PEER_ENDPOINTS)
+    for domain, value in (cfg.get("peer_endpoints") or {}).items():
+        host, _, port = str(value).rpartition(":")
+        if domain not in out or not host or not port.isdigit():
+            raise SystemExit(f"invalid [peer_endpoints] entry {domain} = {value!r}")
+        out[domain] = (host, int(port))
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - runtime only
     from federation.board_verifier import BoardVerifier
     from federation.contracts import RunProfile
@@ -121,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - runtime on
     transport = build_transport(wamp["coordinator_transport"], ca_file=wamp.get("ca_file"))
     run(coord, snaps, transport=transport, realm=wamp["realm"], authid=wamp["authid"],
         ticket=_secret(wamp), tick_interval_s=float(cfg.get("coordinator", {}).get("tick_interval_s", 1.0)),
-        mapping_authority=authority)
+        mapping_authority=authority, peer_endpoints=peer_endpoints(cfg))
     return 0
 
 

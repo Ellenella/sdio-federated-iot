@@ -1,16 +1,16 @@
-"""Exact WAMP URI authorization and denied-call behavior.
+"""Exact WAMP URI authorization and denied-call behavior (sdio-spec-v1).
 
 Gate 1 is Crossbar static permissions (config/crossbar/config.template.json): one
 role per agent domain with match=exact URIs, so a domain cannot register or
 call another domain's procedures at the router. This module is gate 2,
 applied inside the coordinator to the authenticated caller context.
 
-Explicitly denied (each has an isolated test):
+Agent operations are checked as LOGICAL operations (register/poll/ack/discover/
+snapshot) or as their exact per-domain URIs ``sdio.domain.{a|b}.<op>``; a URI of
+another domain is denied. Explicitly denied (each has an isolated test):
 - unrelated URIs for every role;
-- agent calling anything except the exact coordinator allow-list;
-- wrong domain: payload/claimed domain differs from authenticated domain;
-- agent registering/calling another domain's agent procedures, including
-  controller_sync impersonation;
+- wrong domain: another domain's URI, or a payload/claimed domain that differs;
+- agent registering another domain's ``sdio.agent.{d}.read_local``;
 - agent calling any agent procedure (peer-to-peer RPC via the router);
 - reconciler calling anything except sync_intents / flow_status;
 - coordinator calling unrelated URIs; unknown roles.
@@ -22,18 +22,17 @@ from dataclasses import dataclass
 from typing import Optional
 
 from federation.contracts import (
-    AGENT_PROC_KINDS,
     COORDINATOR_CALLABLE_BY_AGENT,
     COORDINATOR_CALLABLE_BY_OPERATOR,
     COORDINATOR_CALLABLE_BY_RECONCILER,
     COORDINATOR_REGISTERED,
-    PROC_AGENT_PREFIX,
     ROLE_AGENT,
     ROLE_COORDINATOR,
     ROLE_OPERATOR,
     ROLE_RECONCILER,
     SessionInfo,
-    is_valid_ident,
+    parse_agent_proc_uri,
+    parse_domain_proc_uri,
 )
 from federation.errors import AuthorizationError
 
@@ -46,19 +45,7 @@ class AuthzDecision:
 
 def parse_agent_uri(uri: str) -> Optional[tuple[str, str]]:
     """Return (domain_id, kind) for exact agent procedure URIs, else None."""
-    if not uri.startswith(PROC_AGENT_PREFIX):
-        return None
-    parts = uri[len(PROC_AGENT_PREFIX):].split(".")
-    if len(parts) != 2:
-        return None
-    domain, kind = parts
-    if not is_valid_ident(domain) or kind not in AGENT_PROC_KINDS:
-        return None
-    return domain, kind
-
-
-# Backwards-compatible name.
-parse_agent_domain_from_uri = parse_agent_uri
+    return parse_agent_proc_uri(uri)
 
 
 class WampAuthorizer:
@@ -66,10 +53,15 @@ class WampAuthorizer:
                        claimed_domain: Optional[str] = None) -> AuthzDecision:
         role = caller.authrole
         if role == ROLE_AGENT:
+            if claimed_domain is not None and claimed_domain != caller.domain_id:
+                return AuthzDecision(False, "wrong domain: authenticated domain does not match claim")
             if procedure in COORDINATOR_CALLABLE_BY_AGENT:
-                if claimed_domain is not None and claimed_domain != caller.domain_id:
-                    return AuthzDecision(False, "wrong domain: authenticated domain does not match claim")
                 return AuthzDecision(True, "agent->coordinator exact allow")
+            parsed = parse_domain_proc_uri(procedure)
+            if parsed is not None:
+                if parsed[0] != caller.domain_id:
+                    return AuthzDecision(False, "wrong domain: another domain's procedure")
+                return AuthzDecision(True, "agent->coordinator exact allow (own domain URI)")
             if parse_agent_uri(procedure) is not None:
                 return AuthzDecision(False, "agents must not call agent procedures")
             return AuthzDecision(False, f"unrelated URI denied for agent: {procedure}")
@@ -119,13 +111,3 @@ class WampAuthorizer:
         if not d.allow:
             raise AuthorizationError(d.reason)
 
-
-def deny_controller_sync_impersonation(caller: SessionInfo, target_domain: str) -> None:
-    """Only the coordinator may invoke a domain's controller_sync, and only
-    that domain's own agent may register it."""
-    if caller.authrole == ROLE_COORDINATOR:
-        return
-    raise AuthorizationError(
-        f"controller_sync impersonation denied: caller={caller.domain_id} role={caller.authrole} "
-        f"target={target_domain}"
-    )

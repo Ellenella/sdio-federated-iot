@@ -1,0 +1,20 @@
+{
+  "agent_instance": "ba5a89cf-5e1b-4745-a42c-bb6b31db48ca",
+  "resources": [
+    {
+      "id": "sensor-b",
+      "kind": "sensor",
+      "capability": "vehicle-count",
+      "schema": "traffic.observation.v1",
+      "export": true
+    },
+    {
+      "id": "controller-b-remote-input",
+      "kind": "controller-input",
+      "capability": "vehicle-count",
+      "schema": "traffic.observation.v1",
+      "slot": "upstream-traffic",
+      "export": false
+    }
+  ]
+}

@@ -6,7 +6,8 @@ Date:          2026-12-17, updated 2026-12-20
 Environment:   Ubuntu 22.04.5 on WSL2, mirrored networking, ON Windows A (not a third PC).
                Verified access: this WSL instance only. Nothing was run on native Windows A or on B.
 Git:           branch ubuntu-management, local commits only (no push).
-Contract:      provisional-ubuntu-v1 (NOT approved; needs sdio-contract-review with A and B).
+Contract:      sdio-spec-v1 = implementation-specification §8 + amendments A1-A8 (decided 2026-12-20 by
+               Ubuntu, A and B). Live on the lab endpoint since 2026-12-20 19:13 CET.
 Profile:       integrated in use (Phase 3 done; R10 local: 10/10 pass, runs 20261220T160002Z + 20261220T161524Z-linger).
 Stack state:   2026-12-20 17:15: survived a real `wsl --shutdown` (linger on, no login needed); SDIO units RUNNING via
                systemd --user. S4T backend + provider RUNNING in K3s.
@@ -90,17 +91,34 @@ If A's address changes: `scripts/sdio_mgmt.sh stop && scripts/sdio_mgmt.sh rende
 
 **Then together:** register A's `remote-input-1` and B's `sensor-b`. The example IOFlow (currently `Denied: source resource absent from approved inventory`) should move to `Configured`. That is the start of E1–E4.
 
-## 6. Contract points for A/B review (sdio-contract-review)
+## 6. Agent-facing contract: sdio-spec-v1 (live since 2026-12-20 19:13)
 
-- Identifiers: `^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$` (e.g. `remote-input-1`, `sensor-b`).
-- Inventory: `register({"inventory":[{"resource_id","kind","exportable":true|false,"metadata"}]})`. Export is default-deny.
-- Poll serially, one outstanding poll per session. Only `outcome == "ok"` is authoritative. `not_registered` → register again, then poll. Errors/timeouts keep the current deadlines.
-- **Process `removals` before `assignments`** in each reply, and ACK removals with `kind="removal"`.
-- ACK every served install with `kind="install"` and its `offer_seq`, **after every renewal**.
-- Deadline = local monotonic poll start + `lease_seconds` (max 10 s). Enforce it without WAMP. Forward only under a current source grant. The forwarder should check the deadline per sample, not per poll.
-- `read_local(payload)`: echo `correlation_id`, return one observation within the timeout, never start a stream.
-- `register` can fail with `wamp.error.no_such_procedure` for about 2 s after a management-plane restart (the agent rejoins before the coordinator re-registers). Treat it as non-authoritative: keep the current deadlines and retry every ~1 s. The reference agent does this (R10 run `20261220T155149Z` failed without it).
-- `controller_sync`: reserved (agent-registered, coordinator-callable). Semantics still unconfirmed.
+Spec §7.1, §8, §8.1, §8.2 and §9.4 as written, validated against the shared fixtures
+(`tests/fixtures/contracts`, copied unchanged from main 2b92185). provisional-ubuntu-v1 is gone.
+
+| Spec item | Served by the coordinator |
+|---|---|
+| URIs | Agent d calls `sdio.domain.{a\|b}.register / poll / ack / discover / snapshot`; registers `sdio.agent.{a\|b}.read_local`. Another domain's URI: `wamp.error.not_authorized` at the router. |
+| register | `{agent_instance, resources[{id, kind, capability, schema, export, slot?}]}` -> `{session_id (UUID), poll_interval_seconds: 1}`. Unknown or missing keys, unknown kinds, exported inputs: `sdio.error.invalid` (A7; nothing is stored). |
+| session | The UUID is bound to the connection that registered. Another UUID or another connection: `sdio.error.stale_session` (register again). A coordinator restart forgets all sessions. Liveness: 6 s without a valid poll. |
+| poll | `{session_id, sensor_health[], route_health[]}` -> `{session_id, assignments[]}` (full set). Not authoritative: `sdio.error.unavailable` (keep deadlines). Health is stored: destination `accepted_count` + `last_valid_sample_age_ms` drive `dataFresh`. |
+| assignment | Exactly the §8.2 keys. Coordinator fills `source_topic` / `ingress_topic` (§7.1), `peer_endpoint` from `[peer_endpoints]` in management.toml (intersection-a -> intersection-a.lab:8883), `max_age_seconds` 5, `lease_seconds` 1..10 (0 = omitted, A3). No offer_seq, no credentials. |
+| ack | `{session_id, uid, revision, role, operation install\|remove, result, reason}`. One install ACK per revision; same-revision renewals need none (A2'). `result` other than `ok` withdraws that revision. Removal = absence from a successful poll, then `operation: remove` (idempotent). Unknown/retired revision: `sdio.error.stale_revision`. |
+| order | Destination offered first; source only after the destination's install ACK; source lease capped by the destination's estimated expiry (served renewal - 2 s RPC timeout + lease). |
+| discover | `{session_id, source_domain, capability, schema}` -> `{resources[{domain_id, resource_id, capability, schema, available}]}`; only exported, compatible sensors; `available` = domain live and sensor reported fresh. |
+| snapshot | `{session_id, source_domain, resource_id, request_id}` -> coordinator calls `sdio.agent.{src}.read_local {resource_id, request_id}` (2 s) -> `{request_id, observation}` or `{request_id, error{code, message}}`; observation must be the requested resource and at most 5 s old. |
+| target | The IOFlow `destinationTarget` is a SLOT; the destination must have registered a `controller-input` with that slot, else `Denied: destination input not registered`. Schema `traffic.observation.v1` only. |
+| auth | WAMP ticket over WSS verified with the lab CA (A1); CA, certificate and tickets unchanged. |
+
+Verified 2026-12-20 (single host, NOT LAN/Windows/R01-R10 evidence): isolated 184 passed;
+venv 192 passed (8 host-mode on real Crossbar); probe 21/21 for both domains through
+10.174.114.82:8443; reference agents A (`--local upstream-traffic`) + B (`--export sensor-b`) over
+the LAN listener: Configured at revision 28 in ~3 s, 30 polls each, one revision, no ACK errors.
+
+Ubuntu-internal deviations still open (not agent-facing): the reconciler uses
+`sdio.coordinator.v1.sync_intents` / `flow_status` instead of `sdio.controller.sync`; the IOFlow
+CRD shape is the Ubuntu one (flat source/destination fields), not spec §10/§9.2. The R10 evidence
+(20261220T160002Z, T10 linger) was produced under provisional-ubuntu-v1 and should be re-run.
 
 ## 7. Approvals: given and remaining
 

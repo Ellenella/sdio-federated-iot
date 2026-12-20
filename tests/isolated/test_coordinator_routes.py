@@ -8,7 +8,7 @@ import pytest
 
 from federation.contracts import PollOutcomeKind, RouteRole
 from federation.errors import AuthorizationError, NotAuthoritativeError, StaleFenceError
-from tests.isolated.helpers import A, B, RECONCILER, agent_session, intent
+from tests.isolated.helpers import A, A_INVENTORY, B, RECONCILER, agent_session, b_inventory, intent
 
 pytestmark = pytest.mark.isolated
 
@@ -24,6 +24,22 @@ def test_destination_ack_required_before_source_offer(h):
     pb = h.poll(h.b)
     assert [x.role for x in pb.assignments] == [RouteRole.SOURCE]
     assert pb.assignments[0].route_revision == 1
+
+
+def test_no_source_offer_while_destination_unacked_across_reconciles(h, clocks):
+    """Spec §9.3: a source never receives a grant until the destination install ACK is
+    current, however often the coordinator reconciles in between."""
+    h.register()
+    h.sync(intent())
+    dest = h.poll(h.a).assignments[0]
+    for _ in range(3):
+        clocks.advance(1.0)
+        h.sync(intent())
+        h.coord.reconcile_all()
+        assert h.poll(h.b).assignments == ()
+        assert h.poll(h.a).assignments[0].route_revision == dest.route_revision
+    with h.coord.store.read() as r:
+        assert [x["role"] for x in r.routes_for_flow("flow-1", ("offered", "active"))] == ["destination"]
 
 
 def test_source_ack_before_destination_ack_denied(h):
@@ -57,15 +73,25 @@ def test_each_poll_serves_new_offer_seq(h):
     assert again.offer_seq > dest.offer_seq
 
 
-def test_install_ack_requires_matching_offer_seq(h):
+def test_install_ack_offer_seq_optional_but_checked_when_given(h):
+    """sdio-spec-v1 (A2'): the wire ACK has no offer_seq and binds to the latest offer of
+    this route to this session; an internal caller that passes one must match."""
     h.register()
     h.sync(intent())
     dest = h.poll(h.a).assignments[0]
-    bad = {"flow_uid": "flow-1", "route_revision": 1, "role": "destination", "kind": "install"}
+    ack = {"flow_uid": "flow-1", "route_revision": 1, "role": "destination", "kind": "install"}
     with pytest.raises(StaleFenceError):
-        h.coord.ack_route(h.a, bad)  # missing offer_seq
+        h.coord.ack_route(h.a, {**ack, "offer_seq": dest.offer_seq + 999})
+    h.coord.ack_route(h.a, ack)  # spec ACK: uid + revision + session
+    assert h.coord.flow_status_for("flow-1")["destination_active"] is True
+
+
+def test_install_ack_without_any_served_offer_rejected(h):
+    h.register()
+    h.sync(intent())  # destination row exists but has never been served to A
     with pytest.raises(StaleFenceError):
-        h.coord.ack_route(h.a, {**bad, "offer_seq": dest.offer_seq + 999})
+        h.coord.ack_route(h.a, {"flow_uid": "flow-1", "route_revision": 1, "role": "destination",
+                                "kind": "install"})
 
 
 def test_wrong_domain_cannot_ack_other_domains_route(h):
@@ -85,7 +111,7 @@ def test_stale_session_ack_rejected_and_old_revision_retired(h):
     h.sync(intent())
     old = h.poll(h.a).assignments[0]
     a2 = agent_session(A, "sess-a2")
-    h.coord.register(a2, [{"resource_id": "light-a", "exportable": False}])
+    h.coord.register(a2, A_INVENTORY)
     with pytest.raises(StaleFenceError):
         h.ack(h.a, old)  # replaced session
     # Never-served-to-new-session revision 1 was served to old session -> retiring
@@ -102,7 +128,7 @@ def test_stale_session_ack_rejected_and_old_revision_retired(h):
 def test_session_id_cannot_move_between_domains(h):
     h.register("a")
     with pytest.raises(AuthorizationError):
-        h.coord.register(agent_session(B, h.a.session_id), [{"resource_id": "sensor-b", "exportable": True}])
+        h.coord.register(agent_session(B, h.a.session_id), b_inventory())
 
 
 def test_poll_error_and_unregistered_are_not_authoritative_empty(h):
@@ -132,8 +158,19 @@ def test_source_lease_capped_by_destination_lower_deadline(h, clocks):
     clocks.advance(4.0)
     h.ack(h.a, dest)  # proves A received an offer served at t0 with lease 10
     src = h.poll(h.b).assignments[0]
-    # lower deadline = t0 - 1s latency + 10 => 5s remaining after 4s
-    assert src.lease_seconds == 5
+    # lower deadline = t0 - 2s RPC timeout (spec §9.4) + 10 => 4s remaining after 4s
+    assert src.lease_seconds == 4
+
+
+def test_destination_renewal_extends_source_cap_without_new_ack(h, clocks):
+    """Spec §8.2: same-revision renewal extends the lease without a new install ACK; the
+    source cap follows the destination's latest served renewal."""
+    dest, _src = h.establish()
+    clocks.advance(6.0)
+    h.sync(intent())
+    assert h.poll(h.a).assignments[0].route_revision == dest.route_revision  # renewal, no ACK
+    src = h.poll(h.b).assignments[0]
+    assert src.lease_seconds == 8  # 10 - 2 s, from the renewal served just now
 
 
 def test_unrenewed_routes_expire_and_recover_with_fresh_revision(h, clocks):

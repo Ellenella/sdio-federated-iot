@@ -9,5 +9,5 @@ spec:
   sourceResource: sensor-b
   destinationDomain: intersection-a
   destinationTarget: upstream-traffic
-  schema: sdio.observation.v1
+  schema: traffic.observation.v1
   enabled: true

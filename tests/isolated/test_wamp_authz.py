@@ -1,5 +1,5 @@
-"""ISOLATED: WAMP allow/deny, caller binding, RPC dispatch, router config.
-NOT live Crossbar evidence (crossbar is not installed)."""
+"""ISOLATED: WAMP allow/deny (sdio-spec-v1 URIs), caller binding, RPC dispatch, router config.
+NOT live Crossbar evidence and NOT R01-R10 evidence."""
 
 from __future__ import annotations
 
@@ -18,14 +18,13 @@ from federation.contracts import (
     ROLE_COORDINATOR,
     ROLE_RECONCILER,
     SessionInfo,
-    agent_controller_sync_uri,
     agent_read_local_uri,
+    domain_proc_uri,
 )
-from federation.errors import AuthorizationError
-from federation.wamp_authz import WampAuthorizer, deny_controller_sync_impersonation, parse_agent_uri
+from federation.wamp_authz import WampAuthorizer, parse_agent_uri
 from federation.wamp_service import (
     ERR_NOT_AUTHORIZED,
-    ERR_STALE,
+    ERR_STALE_SESSION,
     CallerBinder,
     CoordinatorRpc,
     RpcError,
@@ -52,11 +51,15 @@ REC = _sess("sdio-reconciler", ROLE_RECONCILER)
 
 @pytest.mark.parametrize("uri,ok", [
     (PROC_POLL_ASSIGNMENTS, True),
+    (domain_proc_uri("intersection-a", "poll"), True),
+    (domain_proc_uri("intersection-b", "poll"), False),   # another domain's URI
+    ("sdio.domain.a.poll.extra", False),
+    ("sdio.domain.c.poll", False),
     (PROC_SYNC_INTENTS, False),
     ("com.example.hack", False),
-    ("sdio.coordinator.v1.poll_assignments.extra", False),
+    ("sdio.coordinator.v1.poll_assignments", False),       # superseded provisional name
     (agent_read_local_uri("intersection-b"), False),
-    (agent_controller_sync_uri("intersection-b"), False),
+    ("sdio.agent.b.controller_sync", False),               # dropped (A6)
 ])
 def test_agent_call_matrix(uri, ok):
     assert authz.authorize_call(A, uri).allow is ok
@@ -69,22 +72,15 @@ def test_wrong_domain_claim_denied():
 
 @pytest.mark.parametrize("uri,ok", [
     (agent_read_local_uri("intersection-a"), True),
-    (agent_controller_sync_uri("intersection-a"), True),
-    (agent_controller_sync_uri("intersection-b"), False),  # impersonation
-    (agent_read_local_uri("intersection-b"), False),
-    ("sdio.agent.v1.intersection-a.read_local.x", False),
-    ("sdio.agent.v1.intersection-a.other", False),
+    (agent_read_local_uri("intersection-b"), False),   # impersonation
+    ("sdio.agent.a.controller_sync", False),           # dropped (A6)
+    ("sdio.agent.a.read_local.x", False),
+    ("sdio.agent.v1.intersection-a.read_local", False),
+    (domain_proc_uri("intersection-a", "register"), False),
     (PROC_REGISTER, False),
 ])
 def test_agent_register_matrix(uri, ok):
     assert authz.authorize_register(A, uri).allow is ok
-
-
-def test_controller_sync_impersonation_denied_for_agents_and_reconciler():
-    for caller in (B, A, REC):
-        with pytest.raises(AuthorizationError, match="impersonation"):
-            deny_controller_sync_impersonation(caller, "intersection-a")
-    deny_controller_sync_impersonation(COORD, "intersection-a")
 
 
 def test_reconciler_only_sync_and_status():
@@ -99,7 +95,9 @@ def test_coordinator_matrix():
     assert authz.authorize_call(COORD, agent_read_local_uri("intersection-b")).allow
     assert not authz.authorize_call(COORD, "com.example.x").allow
     assert authz.authorize_register(COORD, PROC_SYNC_INTENTS).allow
+    assert authz.authorize_register(COORD, domain_proc_uri("intersection-b", "snapshot")).allow
     assert not authz.authorize_register(COORD, "sdio.coordinator.v1.anything").allow
+    assert not authz.authorize_register(COORD, "sdio.coordinator.v1.register").allow
 
 
 def test_unknown_role_denied():
@@ -107,9 +105,11 @@ def test_unknown_role_denied():
 
 
 def test_parse_agent_uri_rejects_dotted_or_bad_domains():
-    assert parse_agent_uri("sdio.agent.v1.intersection-a.read_local") == ("intersection-a", "read_local")
-    assert parse_agent_uri("sdio.agent.v1.a.b.read_local") is None
-    assert parse_agent_uri("sdio.agent.v1.UPPER.read_local") is None
+    assert parse_agent_uri("sdio.agent.a.read_local") == ("intersection-a", "read_local")
+    assert parse_agent_uri("sdio.agent.b.read_local") == ("intersection-b", "read_local")
+    assert parse_agent_uri("sdio.agent.a.b.read_local") is None
+    assert parse_agent_uri("sdio.agent.A.read_local") is None
+    assert parse_agent_uri("sdio.agent.intersection-a.read_local") is None
 
 
 # --- caller binding (identity only from router-disclosed details) ---------
@@ -142,18 +142,30 @@ def test_rpc_dispatch_denies_cross_role_and_maps_errors(h):
         rpc.dispatch(PROC_SYNC_INTENTS, h.a, {"epoch": "e", "seq": 1, "full": True, "intents": []})
     assert ei.value.uri == ERR_NOT_AUTHORIZED
     with pytest.raises(RpcError) as ei:
-        rpc.dispatch(PROC_POLL_ASSIGNMENTS, REC, {})
+        rpc.dispatch(PROC_POLL_ASSIGNMENTS, REC, {}, uri_domain="intersection-a")
     assert ei.value.uri == ERR_NOT_AUTHORIZED
     with pytest.raises(RpcError):
-        rpc.dispatch(PROC_POLL_ASSIGNMENTS, COORD, {})
-    rpc.dispatch(PROC_REGISTER, h.a, {"inventory": [{"resource_id": "light-a"}]})
-    wire = rpc.dispatch(PROC_POLL_ASSIGNMENTS, h.a, {})
-    assert wire["outcome"] == "ok" and wire["contract"] == "provisional-ubuntu-v1"
+        rpc.dispatch(PROC_POLL_ASSIGNMENTS, COORD, {}, uri_domain="intersection-a")
+    with pytest.raises(RpcError) as ei:   # A on B's URI
+        rpc.dispatch(PROC_POLL_ASSIGNMENTS, h.a, {}, uri_domain="intersection-b")
+    assert ei.value.uri == ERR_NOT_AUTHORIZED
+    reg = rpc.dispatch(PROC_REGISTER, h.a, {"agent_instance": "ba5a89cf-5e1b-4745-a42c-bb6b31db48ca", "resources": [
+        {"id": "sensor-a", "kind": "sensor", "capability": "vehicle-count",
+         "schema": "traffic.observation.v1", "export": False}]}, uri_domain="intersection-a")
+    sid = reg["session_id"]
+    wire = rpc.dispatch(PROC_POLL_ASSIGNMENTS, h.a, {"session_id": sid, "sensor_health": [], "route_health": []},
+                        uri_domain="intersection-a")
+    assert wire == {"session_id": sid, "assignments": []}
     with pytest.raises(RpcError) as ei:
-        rpc.dispatch("sdio.coordinator.v1.ack_route", h.a,
-                     {"flow_uid": "nope", "route_revision": 1, "role": "destination", "kind": "install",
-                      "offer_seq": 1})
-    assert ei.value.uri == ERR_STALE
+        rpc.dispatch("ack", h.a, {"session_id": sid, "uid": "nope", "revision": 1, "role": "destination",
+                                  "operation": "install", "result": "ok", "reason": None},
+                     uri_domain="intersection-a")
+    assert ei.value.uri == "sdio.error.stale_revision"
+    with pytest.raises(RpcError) as ei:   # superseded session id
+        rpc.dispatch(PROC_POLL_ASSIGNMENTS, h.a, {"session_id": "1728e5f8-0d3e-40b0-9609-c7f6f7a1e5e5",
+                                                  "sensor_health": [], "route_health": []},
+                     uri_domain="intersection-a")
+    assert ei.value.uri == ERR_STALE_SESSION
 
 
 # --- router config ---------------------------------------------------------

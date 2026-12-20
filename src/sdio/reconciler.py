@@ -150,8 +150,9 @@ class IOFlowReconciler:
                 status.phase, status.reason = FlowPhase.CONFIGURED, "destination and source ACKed current revision"
             else:
                 status.phase, status.reason = FlowPhase.PENDING, reason or "awaiting endpoint ACKs"
-        # dataFresh is edge evidence (accepted samples); never inferred here.
-        status.data_fresh = False
+        # dataFresh is edge evidence: the coordinator's view of the destination's accepted
+        # samples for the current revision (spec §9.3). Never inferred here.
+        status.data_fresh = bool(st and status.phase is FlowPhase.CONFIGURED and st.get("data_fresh"))
 
         if invalid is not None and obj.deleting:
             # Earlier valid revisions may still hold routes: ask, never assume.

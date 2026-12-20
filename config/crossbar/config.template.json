@@ -1,11 +1,11 @@
 {
   "_comment": [
-    "TEMPLATE - provisional-ubuntu-v1. NOT validated against an installed Crossbar (crossbar not installed at Gate 0).",
+    "TEMPLATE - sdio-spec-v1 (spec §8 URIs: sdio.domain.{a|b}.*, sdio.agent.{a|b}.read_local). Validated with crossbar check (26.11.x) via scripts/crossbar_check.py.",
     "Render with scripts/render_crossbar_config.py into a runtime dir OUTSIDE the repo; never commit rendered output.",
     "No anonymous role or auth anywhere. Every permission is match=exact. One role per agent domain.",
     "LAN transport: WSS only, agent principals only, bound to ONE address (@@BIND_IP@@), never 0.0.0.0.",
     "Service transport: Unix socket (not reachable from Windows, unlike 127.0.0.1 under mirrored networking).",
-    "Tickets are env references; Crossbar env substitution syntax must be verified against the installed version.",
+    "Tickets are env references (${VAR}, verified on Crossbar 26.11.x); the launcher refuses to start if any is unset.",
     "Operator role (board mappings) is admitted ONLY on the Unix service socket; the coordinator still re-checks role and allowlist."
   ],
   "version": 2,
@@ -21,7 +21,7 @@
               "name": "agent-intersection-a",
               "permissions": [
                 {
-                  "uri": "sdio.coordinator.v1.ack_route",
+                  "uri": "sdio.domain.a.ack",
                   "match": "exact",
                   "allow": {
                     "call": true,
@@ -36,7 +36,7 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.coordinator.v1.discover",
+                  "uri": "sdio.domain.a.discover",
                   "match": "exact",
                   "allow": {
                     "call": true,
@@ -51,7 +51,7 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.coordinator.v1.poll_assignments",
+                  "uri": "sdio.domain.a.poll",
                   "match": "exact",
                   "allow": {
                     "call": true,
@@ -66,7 +66,7 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.coordinator.v1.register",
+                  "uri": "sdio.domain.a.register",
                   "match": "exact",
                   "allow": {
                     "call": true,
@@ -81,7 +81,7 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.coordinator.v1.request_snapshot",
+                  "uri": "sdio.domain.a.snapshot",
                   "match": "exact",
                   "allow": {
                     "call": true,
@@ -96,22 +96,7 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.agent.v1.intersection-a.read_local",
-                  "match": "exact",
-                  "allow": {
-                    "call": false,
-                    "register": true,
-                    "publish": false,
-                    "subscribe": false
-                  },
-                  "disclose": {
-                    "caller": true,
-                    "publisher": false
-                  },
-                  "cache": true
-                },
-                {
-                  "uri": "sdio.agent.v1.intersection-a.controller_sync",
+                  "uri": "sdio.agent.a.read_local",
                   "match": "exact",
                   "allow": {
                     "call": false,
@@ -131,7 +116,7 @@
               "name": "agent-intersection-b",
               "permissions": [
                 {
-                  "uri": "sdio.coordinator.v1.ack_route",
+                  "uri": "sdio.domain.b.ack",
                   "match": "exact",
                   "allow": {
                     "call": true,
@@ -146,7 +131,7 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.coordinator.v1.discover",
+                  "uri": "sdio.domain.b.discover",
                   "match": "exact",
                   "allow": {
                     "call": true,
@@ -161,7 +146,7 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.coordinator.v1.poll_assignments",
+                  "uri": "sdio.domain.b.poll",
                   "match": "exact",
                   "allow": {
                     "call": true,
@@ -176,7 +161,7 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.coordinator.v1.register",
+                  "uri": "sdio.domain.b.register",
                   "match": "exact",
                   "allow": {
                     "call": true,
@@ -191,7 +176,7 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.coordinator.v1.request_snapshot",
+                  "uri": "sdio.domain.b.snapshot",
                   "match": "exact",
                   "allow": {
                     "call": true,
@@ -206,22 +191,7 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.agent.v1.intersection-b.read_local",
-                  "match": "exact",
-                  "allow": {
-                    "call": false,
-                    "register": true,
-                    "publish": false,
-                    "subscribe": false
-                  },
-                  "disclose": {
-                    "caller": true,
-                    "publisher": false
-                  },
-                  "cache": true
-                },
-                {
-                  "uri": "sdio.agent.v1.intersection-b.controller_sync",
+                  "uri": "sdio.agent.b.read_local",
                   "match": "exact",
                   "allow": {
                     "call": false,
@@ -241,11 +211,11 @@
               "name": "coordinator",
               "permissions": [
                 {
-                  "uri": "sdio.coordinator.v1.ack_route",
+                  "uri": "sdio.agent.a.read_local",
                   "match": "exact",
                   "allow": {
-                    "call": false,
-                    "register": true,
+                    "call": true,
+                    "register": false,
                     "publish": false,
                     "subscribe": false
                   },
@@ -256,11 +226,11 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.coordinator.v1.discover",
+                  "uri": "sdio.agent.b.read_local",
                   "match": "exact",
                   "allow": {
-                    "call": false,
-                    "register": true,
+                    "call": true,
+                    "register": false,
                     "publish": false,
                     "subscribe": false
                   },
@@ -272,51 +242,6 @@
                 },
                 {
                   "uri": "sdio.coordinator.v1.flow_status",
-                  "match": "exact",
-                  "allow": {
-                    "call": false,
-                    "register": true,
-                    "publish": false,
-                    "subscribe": false
-                  },
-                  "disclose": {
-                    "caller": true,
-                    "publisher": false
-                  },
-                  "cache": true
-                },
-                {
-                  "uri": "sdio.coordinator.v1.poll_assignments",
-                  "match": "exact",
-                  "allow": {
-                    "call": false,
-                    "register": true,
-                    "publish": false,
-                    "subscribe": false
-                  },
-                  "disclose": {
-                    "caller": true,
-                    "publisher": false
-                  },
-                  "cache": true
-                },
-                {
-                  "uri": "sdio.coordinator.v1.register",
-                  "match": "exact",
-                  "allow": {
-                    "call": false,
-                    "register": true,
-                    "publish": false,
-                    "subscribe": false
-                  },
-                  "disclose": {
-                    "caller": true,
-                    "publisher": false
-                  },
-                  "cache": true
-                },
-                {
-                  "uri": "sdio.coordinator.v1.request_snapshot",
                   "match": "exact",
                   "allow": {
                     "call": false,
@@ -346,11 +271,11 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.agent.v1.intersection-a.read_local",
+                  "uri": "sdio.domain.a.ack",
                   "match": "exact",
                   "allow": {
-                    "call": true,
-                    "register": false,
+                    "call": false,
+                    "register": true,
                     "publish": false,
                     "subscribe": false
                   },
@@ -361,11 +286,11 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.agent.v1.intersection-a.controller_sync",
+                  "uri": "sdio.domain.a.discover",
                   "match": "exact",
                   "allow": {
-                    "call": true,
-                    "register": false,
+                    "call": false,
+                    "register": true,
                     "publish": false,
                     "subscribe": false
                   },
@@ -376,11 +301,11 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.agent.v1.intersection-b.read_local",
+                  "uri": "sdio.domain.a.poll",
                   "match": "exact",
                   "allow": {
-                    "call": true,
-                    "register": false,
+                    "call": false,
+                    "register": true,
                     "publish": false,
                     "subscribe": false
                   },
@@ -391,11 +316,101 @@
                   "cache": true
                 },
                 {
-                  "uri": "sdio.agent.v1.intersection-b.controller_sync",
+                  "uri": "sdio.domain.a.register",
                   "match": "exact",
                   "allow": {
-                    "call": true,
-                    "register": false,
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.domain.a.snapshot",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.domain.b.ack",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.domain.b.discover",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.domain.b.poll",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.domain.b.register",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.domain.b.snapshot",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
                     "publish": false,
                     "subscribe": false
                   },

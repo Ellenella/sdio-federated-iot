@@ -1,0 +1,13 @@
+{
+  "request_id": "6f1c2a9e-4b7d-4e0a-9c3f-2d8e5b1a7c40",
+  "observation": {
+    "schema": "traffic.observation.v1",
+    "resource_id": "sensor-b",
+    "domain_id": "intersection-b",
+    "boot_id": "b7f4a8cc-1b4e-4d7e-923b-7ca31b63bdce",
+    "sequence": 1042,
+    "observed_at": "2026-12-15T15:00:00Z",
+    "vehicle_count": 25,
+    "traffic_density": "HIGH"
+  }
+}

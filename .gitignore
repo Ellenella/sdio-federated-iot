@@ -48,12 +48,18 @@ logs/
 configs/mosquitto/*.passwd
 configs/mosquitto/*.conf
 !configs/mosquitto/*.conf.example
+!configs/mosquitto/*.example.conf
 
-# Agent tooling and instructions (kept local, not in the shared repository)
-.claude/
+# Agent tooling kept local (AGENTS.md, AGENT-START.md and .claude/skills are tracked)
 .opencode/
-AGENTS.md
 CLAUDE.md
 
 # Local virtual-environment backups
 .venv-py314.bak/
+
+# Windows B local-only files
+.local/
+*.local.yaml
+configs/mosquitto/passwords
+configs/mosquitto/*.local.*
+.claude/settings.local.json

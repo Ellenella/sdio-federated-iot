@@ -1,0 +1,10 @@
+{
+  "boot_id": "b7f4a8cc-1b4e-4d7e-923b-7ca31b63bdce",
+  "domain_id": "intersection-b",
+  "observed_at": "2026-12-16T12:00:00Z",
+  "resource_id": "sensor-b",
+  "schema": "traffic.observation.v1",
+  "sequence": 7,
+  "traffic_density": "HIGH",
+  "vehicle_count": 25
+}

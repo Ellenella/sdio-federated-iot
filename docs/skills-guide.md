@@ -22,7 +22,7 @@ Eight reusable workflow files live in `.claude/skills/<id>/SKILL.md`. Claude Cod
 - Continuous sensor data is direct B -> A MQTT/TLS. WAMP coordinates; one-shot snapshot is an explicit exception. Native A broker/controller stay outside WSL.
 - In integrated mode, current verified operator-owned board association gates discovery, snapshot and assignments/renewal. Never silently downgrade on provider failure. R09/R10 require real provider-linked evidence.
 
-Read [AGENTS.md](../AGENTS.md) for shared rules, [CLAUDE.md](../CLAUDE.md) for Claude entry instructions, [specification](implementation-specification.md) for governing contracts, and the appropriate machine plan ([A](implementation-windows-a.md), [B](implementation-windows-b.md), [Ubuntu](implementation-ubuntu-management.md)). Skills intentionally link rather than replace those documents.
+Read [AGENTS.md](../AGENTS.md) for shared rules, [AGENT-START.md](../AGENT-START.md) for Claude entry instructions, [specification](implementation-specification.md) for governing contracts, and the appropriate machine plan ([A](implementation-windows-a.md), [B](implementation-windows-b.md), [Ubuntu](implementation-ubuntu-management.md)). Skills intentionally link rather than replace those documents.
 
 ## Start each environment
 

@@ -1,0 +1,12 @@
+{
+  "route_health": [],
+  "sensor_health": [
+    {
+      "export": true,
+      "fresh": false,
+      "last_sample_age_ms": null,
+      "resource_id": "sensor-b"
+    }
+  ],
+  "session_id": "00000000-0000-4000-8000-000000000001"
+}

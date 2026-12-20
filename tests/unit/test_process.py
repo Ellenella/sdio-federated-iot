@@ -130,7 +130,11 @@ def test_component_main_refuses_another_roles_account(tmp_path: Path, capsys) ->
     assert "role identity" in capsys.readouterr().err
 
 
-def test_missing_adapter_is_reported_cleanly(tmp_path: Path, capsys) -> None:
+def test_missing_adapter_is_reported_cleanly(tmp_path: Path, capsys, monkeypatch) -> None:
+    # B's adapter is merged in, so simulate a checkout without it.
+    from sdio_federated_iot.domain import mqtt_client
+
+    monkeypatch.delattr(mqtt_client, "connect_local_bus")
     creds = write_creds(tmp_path, "light.json", "light-a")
     code = component_main("light", ["--config", str(CONFIG_A), "--duration", "0.1"],
                           env={"LOCAL_MQTT_CREDENTIALS_LIGHT": str(creds)})

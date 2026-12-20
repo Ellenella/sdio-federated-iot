@@ -1,0 +1,11 @@
+{
+  "resources": [
+    {
+      "available": true,
+      "capability": "vehicle-count",
+      "domain_id": "intersection-a",
+      "resource_id": "sensor-a",
+      "schema": "traffic.observation.v1"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
-# Example only: reference names, never secret values. Spec §6 keys plus the
-# PROVISIONAL Windows B keys (agent/requester refs, peers, wamp.ca_ref) that
-# B must confirm against its own domain-b.example.yaml.
+# Windows B / intersection-b example. Copy to a Git-ignored *.local.yaml file.
+# "*_ref" values are NAMES of environment variables (see common/secrets.py). Each
+# variable holds a FILE PATH: MQTT refs point to {"username","password"} JSON,
+# WAMP secret_ref to a one-line secret file, CA refs to the PEM file itself.
+# Local role refs default to <local_credential_ref>_<ROLE> (SENSOR, LIGHT, CONTROLLER).
 domain_id: intersection-b
 sensor_id: sensor-b
 controller_id: controller-b
@@ -16,8 +18,15 @@ mqtt:
   peer_ca_ref: LAB_CA_PATH
   agent_credential_ref: AGENT_MQTT_CREDENTIALS
   requester_credential_ref: REQUESTER_MQTT_CREDENTIALS
+peers:                                        # trusted allowlist, keyed by target domain
+  intersection-a:
+    host: intersection-a.lab                  # must match Broker A's certificate SAN
+    port: 8883
+    identity: peer-b
+    credential_ref: PEER_B_MQTT_CREDENTIALS
+    ca_ref: LAB_CA_PATH
 wamp:
-  url: wss://sdio-mgmt.lab:8443/ws
+  url: wss://sdio-mgmt.lab:8443/ws            # host mapped to A's current address
   realm: sdio
   authid: intersection-b
   secret_ref: WAMP_SECRET
@@ -35,11 +44,3 @@ controller:
   fixed_green_seconds: 10
   yellow_seconds: 3
   red_seconds: 10
-# Source domain: Agent B forwards to Broker A as the scoped peer-b identity.
-peers:
-  intersection-a:
-    host: intersection-a.lab
-    port: 8883
-    identity: peer-b
-    credential_ref: PEER_B_MQTT_CREDENTIALS
-    ca_ref: LAB_CA_PATH

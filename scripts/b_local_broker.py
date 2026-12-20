@@ -22,6 +22,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+from sdio_federated_iot.common.mosquitto_passwd import write_password_file  # noqa: E402
 USERS = ("sensor-b", "controller-b", "light-b", "agent-b", "requester-b")
 # Environment variable per role (common/secrets.py): each holds the PATH of a credential JSON file.
 ENV_REFS = {
@@ -47,11 +50,10 @@ def setup(local: Path = ROOT / ".local", port: int = DEFAULT_PORT, acl: Path = R
     conf, passwords, env = local / "broker-b.conf", local / "passwords", local / "b-local.env"
     if conf.exists() or passwords.exists() or env.exists():
         raise SystemExit(f"{local} already set up; delete it deliberately to regenerate")
-    exe = find_mosquitto_dir() / "mosquitto_passwd.exe"
+    find_mosquitto_dir()  # fail early if the broker is not installed
     generated = {user: secrets.token_urlsafe(18) for user in USERS}
-    for i, (user, password) in enumerate(generated.items()):
-        subprocess.run([str(exe), "-b", *(["-c"] if i == 0 else []), str(passwords), user, password],
-                       check=True, capture_output=True)
+    # Python writer, not mosquitto_passwd.exe (broken file ACL on some Windows hosts)
+    write_password_file(passwords, generated)
     write_credentials(local, generated)
     lines = [f"listener {port} 127.0.0.1", "allow_anonymous false", f"password_file {passwords}",
              f"acl_file {acl}", "persistence false"]

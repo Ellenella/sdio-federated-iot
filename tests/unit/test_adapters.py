@@ -137,7 +137,7 @@ class FakeSession:
 
 class WampAdapterTest(unittest.IsolatedAsyncioTestCase):
     async def test_exact_uris_timeout_and_no_session(self):
-        wamp, session = AutobahnWampClient(B, timeout=0.05), FakeSession()
+        wamp, session = AutobahnWampClient(B, timeout=0.05, contract="spec"), FakeSession()
         with self.assertRaises(FederationError):
             await wamp.poll({})
 
@@ -153,6 +153,14 @@ class WampAdapterTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(FederationError) as caught:
             await wamp.ack({})
         self.assertEqual(caught.exception.code, "sdio.error.timeout")
+
+    async def test_default_contract_is_ubuntu_coordinator_v1(self):
+        wamp, session = AutobahnWampClient(B, timeout=0.05), FakeSession()
+        wamp.set_read_local(lambda request: None)
+        await wamp.attach(session)
+        await wamp.poll({})
+        self.assertEqual(session.calls, ["sdio.coordinator.v1.poll_assignments"])
+        self.assertEqual(session.registered, ["sdio.agent.v1.intersection-b.read_local"])
 
     async def test_plain_ws_refused(self):
         with self.assertRaises(FederationError):

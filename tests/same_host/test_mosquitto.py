@@ -45,9 +45,10 @@ def free_port() -> int:
 
 
 def passwd(path: Path, users: dict[str, str]) -> None:
-    exe = str(Path(MOSQUITTO).with_name("mosquitto_passwd.exe"))
-    for i, (user, password) in enumerate(users.items()):
-        subprocess.run([exe, "-b", *(["-c"] if i == 0 else []), str(path), user, password], check=True, capture_output=True)
+    # Python writer, not mosquitto_passwd.exe (broken file ACL on some Windows hosts)
+    from sdio_federated_iot.common.mosquitto_passwd import write_password_file
+
+    write_password_file(path, users)
 
 
 class Broker:
@@ -220,7 +221,7 @@ class RealMosquittoTest(unittest.TestCase):
         env = dict(os.environ, AGENT_MQTT_CREDENTIALS=creds("agent-b", self.pw["agent-b"]),
                    REQUESTER_MQTT_CREDENTIALS=creds("requester-b", self.pw["requester-b"]),
                    PEER_B_MQTT_CREDENTIALS=creds("peer-b", self.peer_pw["peer-b"]),
-                   WAMP_SECRET=secret_file("wamp.secret", SECRET), LAB_CA_PATH=str(both_ca),
+                   WAMP_SECRET=secret_file("wamp.secret", SECRET), SDIO_WAMP_CONTRACT="spec", LAB_CA_PATH=str(both_ca),
                    PYTHONPATH=str(ROOT / "src"), PYTHONDONTWRITEBYTECODE="1")
         reader, got, _ = paho("agent-a", self.peer_pw["agent-a"], self.peer.port, self.ca)
         reader.subscribe(f"{INGRESS}/#", 1)

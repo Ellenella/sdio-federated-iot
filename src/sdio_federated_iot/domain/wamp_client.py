@@ -29,17 +29,37 @@ class FederationPort(Protocol):
     async def snapshot(self, request: dict) -> dict: ...
 
 
-class Procedures:
-    """Exact URIs from specification section 8 for one domain."""
+COORDINATOR_V1 = "coordinator-v1"  # Ubuntu's running router (ticket auth); default
+SPEC = "spec"  # specification section 8 names (WAMP-CRA); kept for the stub tests
+CONTRACTS = (COORDINATOR_V1, SPEC)
 
-    def __init__(self, domain_id: str) -> None:
-        d = _DOMAINS[domain_id]
-        self.register = f"sdio.domain.{d}.register"
-        self.poll = f"sdio.domain.{d}.poll"
-        self.ack = f"sdio.domain.{d}.ack"
-        self.discover = f"sdio.domain.{d}.discover"
-        self.snapshot = f"sdio.domain.{d}.snapshot"
-        self.read_local = f"sdio.agent.{d}.read_local"
+
+class Procedures:
+    """Exact procedure URIs for one domain under one router contract.
+
+    ``coordinator-v1`` is what Ubuntu's coordinator actually serves (recorded as
+    a deviation from specification section 8); ``spec`` keeps section 8 names.
+    """
+
+    def __init__(self, domain_id: str, contract: str = COORDINATOR_V1) -> None:
+        if contract == COORDINATOR_V1:
+            prefix = "sdio.coordinator.v1."
+            self.register = prefix + "register"
+            self.poll = prefix + "poll_assignments"
+            self.ack = prefix + "ack_route"
+            self.discover = prefix + "discover"
+            self.snapshot = prefix + "request_snapshot"
+            self.read_local = f"sdio.agent.v1.{domain_id}.read_local"
+        elif contract == SPEC:
+            d = _DOMAINS[domain_id]
+            self.register = f"sdio.domain.{d}.register"
+            self.poll = f"sdio.domain.{d}.poll"
+            self.ack = f"sdio.domain.{d}.ack"
+            self.discover = f"sdio.domain.{d}.discover"
+            self.snapshot = f"sdio.domain.{d}.snapshot"
+            self.read_local = f"sdio.agent.{d}.read_local"
+        else:
+            raise ValueError(f"unknown WAMP contract {contract!r}")
 
 
 def _endpoint(handler: RpcHandler) -> RpcHandler:
@@ -58,6 +78,14 @@ def _endpoint(handler: RpcHandler) -> RpcHandler:
     return call
 
 
+def _authentication(settings: "WampSettings") -> dict:
+    if settings.authmethod == "ticket":
+        return {"ticket": {"authid": settings.authid, "ticket": settings.secret}}
+    if settings.authmethod == "wampcra":
+        return {"wampcra": {"authid": settings.authid, "secret": settings.secret}}
+    raise FederationError("sdio.error.invalid", "unsupported WAMP authmethod")
+
+
 @dataclass(frozen=True)
 class WampSettings:
     url: str
@@ -65,14 +93,15 @@ class WampSettings:
     authid: str
     secret: str
     ca_path: str
+    authmethod: str = "ticket"  # "ticket" (Ubuntu router) or "wampcra"
 
     def __repr__(self) -> str:  # never leak the secret into logs
         return f"WampSettings({self.url}, realm={self.realm!r}, authid={self.authid!r})"
 
 
 class AutobahnWampClient:
-    def __init__(self, domain_id: str, *, timeout: float = 2.0) -> None:
-        self.procedures = Procedures(domain_id)
+    def __init__(self, domain_id: str, *, timeout: float = 2.0, contract: str = COORDINATOR_V1) -> None:
+        self.procedures = Procedures(domain_id, contract)
         self._timeout = timeout
         self._session: Any = None
         self._component: Any = None
@@ -104,7 +133,7 @@ class AutobahnWampClient:
                 }
             ],
             realm=settings.realm,
-            authentication={"wampcra": {"authid": settings.authid, "secret": settings.secret}},
+            authentication=_authentication(settings),
         )
 
         @self._component.on_join
@@ -160,7 +189,11 @@ class AutobahnWampClient:
     async def snapshot(self, request: dict) -> dict:
         return await self._call(self.procedures.snapshot, request)
 
-    async def _call(self, uri: str, request: dict) -> dict:
+    async def call(self, uri: str, request: dict) -> Any:
+        """Raw call for contract adapters; same timeout and error mapping."""
+        return await self._call(uri, request, allow_any=True)
+
+    async def _call(self, uri: str, request: dict, *, allow_any: bool = False) -> Any:
         if self._session is None:
             raise FederationError("sdio.error.unavailable", "no WAMP session")
         try:
@@ -173,6 +206,6 @@ class AutobahnWampClient:
             raise FederationError(getattr(exc, "error", "sdio.error.unavailable")) from exc
         if result is None:
             return {}
-        if not isinstance(result, dict):
+        if not allow_any and not isinstance(result, dict):
             raise FederationError("sdio.error.invalid", "reply is not an object")
         return result

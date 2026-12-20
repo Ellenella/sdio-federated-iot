@@ -1,0 +1,81 @@
+{
+ "clock": "WSL wall clock, systemd-timesyncd NTP-synced; *_mono via one pair at script start",
+ "coordinator_log_warnings_errors": [
+  "2026-12-20 20:24:34,396 autobahn.asyncio.component.Component WARNING trying transport 0 (\"ws://localhost/ws\") using connect delay 0",
+  "2026-12-20 20:24:34,976 autobahn.asyncio.wamp.Session WARNING Session.onUserError(): \"sdio.error.stale_session: session_id is not this connection's current registration; register again\"",
+  "2026-12-20 20:24:35,017 autobahn.asyncio.wamp.Session WARNING Session.onUserError(): \"sdio.error.stale_session: session_id is not this connection's current registration; register again\""
+ ],
+ "coordinator_ready_utc": "2026-12-20T19:24:34.466Z",
+ "crossbar_log_warnings_errors": [],
+ "flow": "b-sensor-to-a-remote-1",
+ "flow_uid": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e",
+ "ioflow_after": {
+  "configured": true,
+  "dataFresh": true,
+  "phase": "Configured",
+  "reason": "destination and source ACKed current revision",
+  "routeRevision": 34
+ },
+ "ioflow_before": {
+  "configured": true,
+  "dataFresh": true,
+  "phase": "Configured",
+  "reason": "destination and source ACKed current revision",
+  "routeRevision": 33
+ },
+ "level": "integrated, LAN, real Windows A/B agents; management-side measurement only",
+ "recovery_events_utc": {
+  "configured_fresh": "2026-12-20T19:24:51.154Z",
+  "created:destination": "2026-12-20T19:24:45.398Z",
+  "created:source": "2026-12-20T19:24:46.245Z",
+  "install_ack:destination": "2026-12-20T19:24:46.245Z",
+  "install_ack:source": "2026-12-20T19:24:46.620Z",
+  "offered:destination": "2026-12-20T19:24:46.226Z",
+  "offered:source": "2026-12-20T19:24:46.481Z",
+  "old_rev_terminal": "2026-12-20T19:24:45.512Z",
+  "register:intersection-a": "2026-12-20T19:24:36.036Z",
+  "register:intersection-b": "2026-12-20T19:24:36.230Z"
+ },
+ "revision_before": 33,
+ "routes_before_stop": [
+  {
+   "confirmed_lower_deadline_utc": "2026-12-20T19:23:38.187Z",
+   "domain": "intersection-a",
+   "last_renewal_served_utc": "2026-12-20T19:23:32.187Z",
+   "last_served_lease_s": 8,
+   "revision": 33,
+   "role": "destination",
+   "state": "active",
+   "upper_expiry_bound_utc": "2026-12-20T19:23:41.187Z"
+  },
+  {
+   "confirmed_lower_deadline_utc": "2026-12-20T19:23:34.150Z",
+   "domain": "intersection-b",
+   "last_renewal_served_utc": "2026-12-20T19:23:32.150Z",
+   "last_served_lease_s": 4,
+   "revision": 33,
+   "role": "source",
+   "state": "active",
+   "upper_expiry_bound_utc": "2026-12-20T19:23:37.150Z"
+  }
+ ],
+ "run_id": "20261220T192331Z",
+ "services_not_touched": [
+  "sdio-crossbar",
+  "sdio-reconciler",
+  "k3s",
+  "stack4things",
+  "wsl"
+ ],
+ "services_stopped": [
+  "sdio-coordinator"
+ ],
+ "start_requested_utc": "2026-12-20T19:24:33.071Z",
+ "stop_requested_utc": "2026-12-20T19:23:32.237Z",
+ "stop_returned_utc": "2026-12-20T19:23:32.633Z",
+ "units_during_outage": {
+  "sdio-coordinator": "inactive",
+  "sdio-crossbar": "active",
+  "sdio-reconciler": "active"
+ }
+}

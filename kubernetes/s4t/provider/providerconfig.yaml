@@ -1,0 +1,14 @@
+# The pinned provider ALWAYS reads the ProviderConfig named s4t-provider-domain.
+apiVersion: s4t.crossplane.io/v1alpha1
+kind: ProviderConfig
+metadata:
+  name: s4t-provider-domain
+  labels: {app.kubernetes.io/part-of: sdio-s4t}
+spec:
+  keystoneEndpoint: http://keystone.default.svc.cluster.local:5000/v3
+  credentials:
+    source: Secret
+    secretRef:
+      namespace: sdio-s4t-provider
+      name: s4t-provider-creds
+      key: credentials

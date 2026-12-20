@@ -2,13 +2,14 @@
 
 ```text
 From / to:     Ubuntu WSL2 owner -> Windows A owner and Windows B owner
-Date:          2026-12-17
+Date:          2026-12-17, updated 2026-12-20
 Environment:   Ubuntu 22.04.5 on WSL2, mirrored networking, ON Windows A (not a third PC).
                Verified access: this WSL instance only. Nothing was run on native Windows A or on B.
-Git:           master, NO commits. Everything untracked; nothing staged or committed.
+Git:           branch ubuntu-management, local commits only (no push).
 Contract:      provisional-ubuntu-v1 (NOT approved; needs sdio-contract-review with A and B).
-Profile:       isolated (integrated is blocked: no provider, see provider-proposal.md).
-Stack state:   RUNNING: Crossbar on 10.174.114.82:8443 + 127.0.0.1:8443, coordinator, reconciler.
+Profile:       isolated in use; integrated backend (S4T + provider) deployed in K3s, R10 wiring pending (Phase 3).
+Stack state:   2026-12-20: SDIO units NOT running after a WSL reboot (no user systemd manager:
+               run `sudo loginctl enable-linger ellen`, action U2). S4T backend + provider RUNNING in K3s.
 ```
 
 ## 1. Milestone status
@@ -22,7 +23,7 @@ Stack state:   RUNNING: Crossbar on 10.174.114.82:8443 + 127.0.0.1:8443, coordin
 | M4 | Lab deployment: real CA/tickets, LAN listener, launcher | **done, running** | WSL-local probes only |
 | M5 | Windows A/B connection (firewall, hosts, real agents) | **not started**: needs the Windows owners (§4, §5) | — |
 | M6 | E1–E4 integration experiments | not started (needs M5) | — |
-| M7 | R09/R10 provider + joined lifecycle | **blocked**: no pinnable provider (`provider-proposal.md`) | — |
+| M7 | R09/R10 provider + joined lifecycle | **R09 done** (2026-12-20, `docs/report/evidence/r09/`); R10 wiring next (Phase 3) | integrated, local K3s |
 
 ## 2. What changed today
 

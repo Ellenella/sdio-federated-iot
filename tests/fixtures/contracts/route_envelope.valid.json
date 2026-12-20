@@ -1,0 +1,16 @@
+{
+  "flow_uid": "a3c95c21-6ea4-4fa2-b38c-142b78132968",
+  "assignment_revision": 1,
+  "target_domain": "intersection-a",
+  "target_slot": "upstream-traffic",
+  "observation": {
+    "schema": "traffic.observation.v1",
+    "resource_id": "sensor-b",
+    "domain_id": "intersection-b",
+    "boot_id": "b7f4a8cc-1b4e-4d7e-923b-7ca31b63bdce",
+    "sequence": 1042,
+    "observed_at": "2026-12-15T15:00:00Z",
+    "vehicle_count": 25,
+    "traffic_density": "HIGH"
+  }
+}

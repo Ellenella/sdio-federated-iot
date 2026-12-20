@@ -1,0 +1,20 @@
+{
+  "session_id": "session-1",
+  "sensor_health": [
+    {
+      "resource_id": "sensor-b",
+      "fresh": true,
+      "last_sample_age_ms": 150,
+      "export": true
+    }
+  ],
+  "route_health": [
+    {
+      "uid": "a3c95c21-6ea4-4fa2-b38c-142b78132968",
+      "revision": 1,
+      "role": "source",
+      "connected": true,
+      "forwarded_count": 42
+    }
+  ]
+}

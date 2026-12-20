@@ -8,6 +8,9 @@
 #   scripts/sdio_mgmt.sh install-units      install + enable systemd --user units (autostart)
 #   scripts/sdio_mgmt.sh uninstall-units    disable + remove the units
 #   scripts/sdio_mgmt.sh preflight          checks used by the units (tickets, bind IP, DB)
+#   scripts/sdio_mgmt.sh operator-ticket    create the 5th ticket (sdio-operator, Unix socket only) if missing
+#   scripts/sdio_mgmt.sh board-config       [board] section, sdio-reader password file, board-reader kubeconfig
+#   scripts/sdio_mgmt.sh profile isolated|integrated   switch run_profile in management.toml (restart to apply)
 #
 # When the units are installed, start/stop/status drive them via systemctl --user.
 #
@@ -33,7 +36,10 @@ LOGS="$STATE/logs"
 mkdir -p "$STATE" "$LOGS" "$RUNDIR" "$CFG/crossbar"
 chmod 700 "$RUNDIR" "$STATE"
 
-REQUIRED_TICKETS="SDIO_TICKET_INTERSECTION_A SDIO_TICKET_INTERSECTION_B SDIO_TICKET_COORDINATOR SDIO_TICKET_RECONCILER"
+REQUIRED_TICKETS="SDIO_TICKET_INTERSECTION_A SDIO_TICKET_INTERSECTION_B SDIO_TICKET_COORDINATOR SDIO_TICKET_RECONCILER SDIO_TICKET_OPERATOR"
+S4T_SECRETS="$CFG/s4t/secrets.env"
+READER_PW="$CFG/secrets/s4t-reader.password"
+BOARD_KUBECONFIG="$CFG/kube/board-reader.kubeconfig"
 UNITDIR="$HOME/.config/systemd/user"
 UNITS="sdio-crossbar sdio-coordinator sdio-reconciler"
 units_installed() { [[ -f "$UNITDIR/sdio-crossbar.service" ]]; }
@@ -128,6 +134,65 @@ cmd_preflight() {
   [[ -f "$CFG/kube/reconciler.kubeconfig" ]] || {
     echo "missing reconciler kubeconfig; run: kubectl apply -f kubernetes/rbac/reconciler-token.yaml &&" \
          "scripts/make_sa_kubeconfig.sh sdio-system sdio-reconciler-token $CFG/kube/reconciler.kubeconfig" >&2; exit 1; }
+  if grep -q '^run_profile = "integrated"' "$TOML"; then
+    grep -q '^\[board\]' "$TOML" || { echo "integrated profile without [board]; run: $0 board-config" >&2; exit 1; }
+    [[ -f "$READER_PW" && "$(stat -c %a "$READER_PW")" == "600" ]] || { echo "missing/unsafe $READER_PW; run: $0 board-config" >&2; exit 1; }
+    [[ -f "$BOARD_KUBECONFIG" ]] || { echo "missing $BOARD_KUBECONFIG; run: $0 board-config" >&2; exit 1; }
+  fi
+}
+
+cmd_operator_ticket() {
+  [[ -f "$TICKETS" ]] || { echo "missing $TICKETS" >&2; exit 1; }
+  if grep -q '^SDIO_TICKET_OPERATOR=' "$TICKETS"; then echo "operator ticket already present"; return 0; fi
+  local tk; tk="$(python3 -c 'import secrets;print(secrets.token_urlsafe(32))')"
+  printf '%s\n' "$tk" > "$CFG/secrets/sdio-operator.ticket"
+  printf 'SDIO_TICKET_OPERATOR=%s\n' "$tk" >> "$TICKETS"
+  chmod 600 "$CFG/secrets/sdio-operator.ticket" "$TICKETS"
+  echo "added SDIO_TICKET_OPERATOR (value not shown); re-render the router config: $0 render"
+}
+
+cmd_board_config() {
+  # Password of the read-only Keystone user, copied from the S4T secrets (0600, never in config).
+  local pw; pw="$(sed -n 's/^SDIO_READER_PASSWORD=//p' "$S4T_SECRETS")"
+  [[ -n "$pw" ]] || { echo "no SDIO_READER_PASSWORD in $S4T_SECRETS" >&2; exit 1; }
+  printf '%s\n' "$pw" > "$READER_PW"; chmod 600 "$READER_PW"
+  kubectl apply -f "$ROOT/kubernetes/rbac/board-reader.yaml" >/dev/null
+  "$ROOT/scripts/make_sa_kubeconfig.sh" sdio-system sdio-board-reader-token "$BOARD_KUBECONFIG"
+  write_toml
+  if grep -q '^\[board\]' "$TOML"; then echo "[board] already in $TOML (edit by hand to change)"; return 0; fi
+  local kip iip
+  kip="$(kubectl get svc keystone -n default -o jsonpath='{.spec.clusterIP}')"
+  iip="$(kubectl get svc iotronic-conductor -n default -o jsonpath='{.spec.clusterIP}')"
+  [[ -n "$kip" && -n "$iip" ]] || { echo "keystone/iotronic-conductor Services not found" >&2; exit 1; }
+  cat >> "$TOML" <<EOF
+
+[board]
+# Integrated profile only. Node-local ClusterIPs (not LAN-reachable); if the Services are
+# recreated their IPs change and the coordinator fails closed at start: re-run board-config.
+keystone_url = "http://$kip:5000/v3"
+iotronic_url = "http://$iip"
+username = "sdio-reader"
+project = "sdio-reader"
+password_file = "$READER_PW"
+kubeconfig = "$BOARD_KUBECONFIG"
+# Operator allowlist: only these Crossplane Devices may back a board mapping. Keep in step
+# with resourceNames in kubernetes/rbac/board-reader.yaml.
+allowed_devices = ["sdio-r09-board-1"]
+# Observer polls Device + IoTronic every observer_interval_s; the coordinator consumes the
+# newest result every tick. evidence_ttl_s must be >= min_safe_evidence_ttl (9 s for these
+# values), else source leases drop below the 2 s agent poll (coordinator refuses to start).
+observer_interval_s = 1.0
+evidence_ttl_s = 10.0
+http_timeout_s = 3.0
+EOF
+  echo "appended [board] to $TOML"
+}
+
+cmd_profile() {
+  case "${1:-}" in isolated|integrated) ;; *) echo "usage: $0 profile isolated|integrated" >&2; exit 2;; esac
+  write_toml
+  sed -i "s/^run_profile = \".*\"/run_profile = \"$1\"/" "$TOML"
+  grep '^run_profile' "$TOML"; echo "restart to apply: systemctl --user restart sdio-coordinator"
 }
 
 write_unit() {  # name, description, deps, execstart, extra-service-lines
@@ -235,5 +300,8 @@ case "${1:-}" in
   wait-socket) cmd_wait_socket;;
   install-units) cmd_install_units;;
   uninstall-units) cmd_uninstall_units;;
-  *) sed -n '2,20p' "$0"; exit 2;;
+  operator-ticket) cmd_operator_ticket;;
+  board-config) cmd_board_config;;
+  profile) shift; cmd_profile "$@";;
+  *) sed -n '2,23p' "$0"; exit 2;;
 esac

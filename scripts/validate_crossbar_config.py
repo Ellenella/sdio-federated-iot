@@ -36,6 +36,7 @@ def expected_roles() -> dict[str, dict[str, set[str]]]:
         "register": set(c.COORDINATOR_REGISTERED),
     }
     roles[c.ROLE_RECONCILER] = {"call": set(c.COORDINATOR_CALLABLE_BY_RECONCILER), "register": set()}
+    roles[c.ROLE_OPERATOR] = {"call": set(c.COORDINATOR_CALLABLE_BY_OPERATOR), "register": set()}
     return roles
 
 
@@ -100,7 +101,7 @@ def validate(cfg: dict[str, Any], *, rendered: bool = False) -> list[str]:
                                 f"missing={sorted(exp[name]['register'] - regs)}")
 
     agent_roles = {c.router_agent_role(d) for d in DOMAINS}
-    service_roles = {c.ROLE_COORDINATOR, c.ROLE_RECONCILER}
+    service_roles = {c.ROLE_COORDINATOR, c.ROLE_RECONCILER, c.ROLE_OPERATOR}
     for t in w.get("transports", []):
         ep = t.get("endpoint", {})
         auths = [v for k, v in _walk(t) if k == "auth"]

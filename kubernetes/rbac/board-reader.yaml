@@ -1,0 +1,38 @@
+# Read-only identity the coordinator uses for the PROVISIONING state of mapped boards
+# (Crossplane Devices, cluster-scoped). get only, and only the operator-allowlisted
+# Devices (resourceNames = [board] allowed_devices in management.toml): a second,
+# API-server-enforced allowlist. No list/watch, no Secrets, no writes.
+# Token -> ~/.config/sdio/kube/board-reader.kubeconfig via scripts/make_sa_kubeconfig.sh.
+# Revoke: kubectl delete secret sdio-board-reader-token -n sdio-system
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sdio-board-reader
+  namespace: sdio-system
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sdio-board-reader
+rules:
+  - apiGroups: ["iot.s4t.crossplane.io"]
+    resources: ["devices"]
+    resourceNames: ["sdio-r09-board-1"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sdio-board-reader
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: sdio-board-reader}
+subjects: [{kind: ServiceAccount, name: sdio-board-reader, namespace: sdio-system}]
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sdio-board-reader-token
+  namespace: sdio-system
+  annotations:
+    kubernetes.io/service-account.name: sdio-board-reader
+type: kubernetes.io/service-account-token

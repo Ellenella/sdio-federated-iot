@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dependencies = []
 
 [project.optional-dependencies]
-# Declared only — do not install without explicit approval.
+# Loose floors only. Exact, tested pins: requirements.txt (direct) and requirements-lock.txt (full venv).
 dev = ["pytest>=7.0"]
 wamp = ["autobahn>=23.0", "twisted>=22.0"]
 k8s = ["kubernetes>=28.0"]

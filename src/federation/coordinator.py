@@ -8,8 +8,9 @@
 - The reconciler submits FULL desired snapshots via ``sync_intents``; it
   never touches SQLite. A successful full sync (re)establishes intent
   authority; missing syncs eventually stop renewals.
-- Board mappings are operator-owned (``set_board_mapping`` is an operator
-  API, not a WAMP procedure).
+- Board mappings are operator-owned: only the ``operator`` role (Unix service
+  socket only) may change them, via ``operator_*`` methods; the mapped identity
+  is resolved from the allowlisted Crossplane Device, never taken from the caller.
 - Provider calls happen only in ``tick()`` (BoardVerifier.refresh), never
   in poll/ACK/snapshot paths and never per MQTT observation.
 """
@@ -26,6 +27,10 @@ from federation.contracts import (
     PROC_ACK_ROUTE,
     PROC_DISCOVER,
     PROC_FLOW_STATUS,
+    PROC_OP_BOARD_STATUS,
+    PROC_OP_LIST_BOARD_MAPPINGS,
+    PROC_OP_REMOVE_BOARD_MAPPING,
+    PROC_OP_SET_BOARD_MAPPING,
     PROC_POLL_ASSIGNMENTS,
     PROC_REGISTER,
     PROC_SYNC_INTENTS,
@@ -41,6 +46,7 @@ from federation.contracts import (
 )
 from federation.errors import (
     AuthorizationError,
+    BoardMappingRejectedError,
     FailClosedError,
     NotAuthoritativeError,
     StaleFenceError,
@@ -324,6 +330,63 @@ class Coordinator:
             tx.delete_board_mapping(domain_id, resource_id)
         self.boards.invalidate(ResourceKey(domain_id, resource_id), "mapping removed")
         self.reconcile_all()
+
+    # ------------------------------------------------------ operator RPCs
+    @staticmethod
+    def _mapping_json(row: Any) -> dict[str, Any]:
+        return {k: row[k] for k in ("domain_id", "resource_id", "provider_scope", "managed_uid", "external_board_id")}
+
+    def operator_set_board_mapping(self, caller: SessionInfo, domain_id: str, resource_id: str,
+                                   resolved: tuple[str, str, str]) -> dict[str, Any]:
+        """``resolved`` = (provider_scope, managed_uid, external_board_id) produced by the
+        mapping authority from the Device itself (never from the RPC payload)."""
+        self.authz.require_call(caller, PROC_OP_SET_BOARD_MAPPING)
+        require_ident(domain_id, "domain_id")
+        require_ident(resource_id, "resource_id")
+        scope, uid, board = resolved
+        with self.store.read() as r:
+            for m in r.board_mappings():
+                other = (m["domain_id"], m["resource_id"]) != (domain_id, resource_id)
+                if other and m["provider_scope"] == scope and (m["external_board_id"] == board or m["managed_uid"] == uid):
+                    raise BoardMappingRejectedError(
+                        f"board already mapped to {m['domain_id']}/{m['resource_id']}")
+        self.set_board_mapping(domain_id, resource_id, scope, uid, board)
+        with self.store.read() as r:
+            return {"ok": True, "mapping": self._mapping_json(r.board_mapping(domain_id, resource_id))}
+
+    def operator_remove_board_mapping(self, caller: SessionInfo, domain_id: str, resource_id: str) -> dict[str, Any]:
+        self.authz.require_call(caller, PROC_OP_REMOVE_BOARD_MAPPING)
+        require_ident(domain_id, "domain_id")
+        require_ident(resource_id, "resource_id")
+        with self.store.read() as r:
+            existed = r.board_mapping(domain_id, resource_id) is not None
+        self.remove_board_mapping(domain_id, resource_id)
+        return {"ok": True, "removed": existed}
+
+    def operator_list_board_mappings(self, caller: SessionInfo) -> dict[str, Any]:
+        self.authz.require_call(caller, PROC_OP_LIST_BOARD_MAPPINGS)
+        with self.store.read() as r:
+            return {"profile": self.boards.profile.value,
+                    "mappings": [self._mapping_json(m) for m in r.board_mappings()]}
+
+    def operator_board_status(self, caller: SessionInfo, domain_id: str, resource_id: str) -> dict[str, Any]:
+        """Provisioning, operational and flow state for one mapped resource. Cache
+        only: never calls the provider/IoTronic. Unmapped resources are rejected."""
+        self.authz.require_call(caller, PROC_OP_BOARD_STATUS)
+        require_ident(domain_id, "domain_id")
+        require_ident(resource_id, "resource_id")
+        key = ResourceKey(domain_id, resource_id)
+        with self.store.read() as r:
+            row = r.board_mapping(domain_id, resource_id)
+            if row is None:
+                raise BoardMappingRejectedError("no operator board mapping for this resource")
+            flows = [i["flow_uid"] for i in r.intents()
+                     if (json.loads(i["spec_json"]).get("source_domain"),
+                         json.loads(i["spec_json"]).get("source_resource")) == (domain_id, resource_id)]
+        report = self.boards.board_report(key, mapping_from_row(key, row))
+        report["mapping"] = self._mapping_json(row)
+        report["flows"] = [self.flow_status_for(uid) for uid in flows]
+        return report
 
     # ------------------------------------------------------------- helpers
     @staticmethod

@@ -24,16 +24,22 @@ from typing import Any, Callable, Mapping, Optional
 
 from federation.contracts import (
     COORDINATOR_CALLABLE_BY_AGENT,
+    COORDINATOR_CALLABLE_BY_OPERATOR,
     COORDINATOR_CALLABLE_BY_RECONCILER,
     PROC_ACK_ROUTE,
     PROC_DISCOVER,
     PROC_FLOW_STATUS,
+    PROC_OP_BOARD_STATUS,
+    PROC_OP_LIST_BOARD_MAPPINGS,
+    PROC_OP_REMOVE_BOARD_MAPPING,
+    PROC_OP_SET_BOARD_MAPPING,
     PROC_POLL_ASSIGNMENTS,
     PROC_REGISTER,
     PROC_REQUEST_SNAPSHOT,
     PROC_SYNC_INTENTS,
     ROLE_AGENT,
     ROLE_COORDINATOR,
+    ROLE_OPERATOR,
     ROLE_RECONCILER,
     SNAPSHOT_MAX_TIMEOUT_S,
     SessionInfo,
@@ -45,6 +51,7 @@ from federation.contracts import (
 from federation.errors import (
     AuthorizationError,
     BoardIneligibleError,
+    BoardMappingRejectedError,
     FailClosedError,
     PolicyDeniedError,
     SnapshotDeniedError,
@@ -72,7 +79,7 @@ class RpcError(Exception):
 @dataclass(frozen=True)
 class Principal:
     authid: str
-    role: str        # logical role: agent | coordinator | reconciler
+    role: str        # logical role: agent | coordinator | reconciler | operator
     domain_id: str   # agent domain, or the authid for service principals
 
     @property
@@ -87,6 +94,7 @@ def default_principals() -> dict[str, Principal]:
         "intersection-b": Principal("intersection-b", ROLE_AGENT, "intersection-b"),
         "sdio-coordinator": Principal("sdio-coordinator", ROLE_COORDINATOR, "sdio-coordinator"),
         "sdio-reconciler": Principal("sdio-reconciler", ROLE_RECONCILER, "sdio-reconciler"),
+        "sdio-operator": Principal("sdio-operator", ROLE_OPERATOR, "sdio-operator"),
     }
 
 
@@ -118,7 +126,7 @@ def _map_errors(fn: Callable[[], Any]) -> Any:
         raise RpcError(ERR_STALE, str(exc)) from exc
     except FailClosedError as exc:
         raise RpcError(ERR_FAIL_CLOSED, "coordinator fail-closed") from exc
-    except (SnapshotDeniedError, PolicyDeniedError, BoardIneligibleError) as exc:
+    except (SnapshotDeniedError, PolicyDeniedError, BoardIneligibleError, BoardMappingRejectedError) as exc:
         raise RpcError(ERR_DENIED, str(exc)) from exc
     except (KeyError, ValueError, TypeError) as exc:
         raise RpcError(ERR_INVALID, f"invalid argument: {type(exc).__name__}") from exc
@@ -130,16 +138,38 @@ class CoordinatorRpc:
 
     coordinator: Any
     snapshots: Any = None
+    # S4TMappingAuthority (integrated profile) or None: then mappings cannot be set.
+    mapping_authority: Any = None
 
-    def dispatch(self, procedure: str, caller: SessionInfo, payload: Mapping[str, Any]) -> Any:
-        if caller.authrole == ROLE_AGENT and procedure not in COORDINATOR_CALLABLE_BY_AGENT:
-            raise RpcError(ERR_NOT_AUTHORIZED, "procedure not allowed for agents")
-        if caller.authrole == ROLE_RECONCILER and procedure not in COORDINATOR_CALLABLE_BY_RECONCILER:
-            raise RpcError(ERR_NOT_AUTHORIZED, "procedure not allowed for reconciler")
-        if caller.authrole not in (ROLE_AGENT, ROLE_RECONCILER):
-            raise RpcError(ERR_NOT_AUTHORIZED, "role may not call coordinator procedures")
+    def resolve_mapping(self, caller: SessionInfo, payload: Mapping[str, Any]) -> tuple[str, str, str]:
+        """Operator set_board_mapping step 1 (runs OFF the writer thread: it reads the
+        Device). Returns the identity from the allowlisted Device, never from payload."""
+        if caller.authrole != ROLE_OPERATOR:
+            raise RpcError(ERR_NOT_AUTHORIZED, "only the operator may change board mappings")
         if not isinstance(payload, Mapping):
             raise RpcError(ERR_INVALID, "payload must be an object")
+        if self.mapping_authority is None:
+            raise RpcError(ERR_DENIED, "board mappings need the integrated profile (no mapping authority)")
+        def go() -> tuple[str, str, str]:
+            device = payload["device"]
+            board = payload.get("board_id")
+            if not isinstance(device, str) or (board is not None and not isinstance(board, str)):
+                raise TypeError("device/board_id must be strings")
+            return self.mapping_authority.resolve(device, board)
+        return _map_errors(go)
+
+    def dispatch(self, procedure: str, caller: SessionInfo, payload: Mapping[str, Any], *,
+                 resolved: Optional[tuple[str, str, str]] = None) -> Any:
+        allowed = {ROLE_AGENT: COORDINATOR_CALLABLE_BY_AGENT, ROLE_RECONCILER: COORDINATOR_CALLABLE_BY_RECONCILER,
+                   ROLE_OPERATOR: COORDINATOR_CALLABLE_BY_OPERATOR}.get(caller.authrole)
+        if allowed is None:
+            raise RpcError(ERR_NOT_AUTHORIZED, "role may not call coordinator procedures")
+        if procedure not in allowed:
+            raise RpcError(ERR_NOT_AUTHORIZED, f"procedure not allowed for {caller.authrole}")
+        if not isinstance(payload, Mapping):
+            raise RpcError(ERR_INVALID, "payload must be an object")
+        if procedure == PROC_OP_SET_BOARD_MAPPING and resolved is None:
+            raise RpcError(ERR_INVALID, "set_board_mapping requires a resolved Device identity")
         c = self.coordinator
         handlers: dict[str, Callable[[], Any]] = {
             PROC_REGISTER: lambda: c.register(caller, list(payload.get("inventory") or [])),
@@ -148,6 +178,13 @@ class CoordinatorRpc:
             PROC_DISCOVER: lambda: c.discover(caller),
             PROC_SYNC_INTENTS: lambda: c.sync_intents(caller, payload),
             PROC_FLOW_STATUS: lambda: c.flow_status(caller, str(payload["flow_uid"])),
+            PROC_OP_SET_BOARD_MAPPING: lambda: c.operator_set_board_mapping(
+                caller, str(payload["domain_id"]), str(payload["resource_id"]), resolved),  # type: ignore[arg-type]
+            PROC_OP_REMOVE_BOARD_MAPPING: lambda: c.operator_remove_board_mapping(
+                caller, str(payload["domain_id"]), str(payload["resource_id"])),
+            PROC_OP_LIST_BOARD_MAPPINGS: lambda: c.operator_list_board_mappings(caller),
+            PROC_OP_BOARD_STATUS: lambda: c.operator_board_status(
+                caller, str(payload["domain_id"]), str(payload["resource_id"])),
         }
         h = handlers.get(procedure)
         if h is None:
@@ -199,13 +236,14 @@ def build_transport(endpoint: str, *, ca_file: Optional[str] = None) -> dict[str
 
 def run(coordinator: Any, snapshots: Any, *, transport: Mapping[str, Any], realm: str, authid: str,
         ticket: str, principals: Optional[Mapping[str, Principal]] = None,
-        tick_interval_s: float = 1.0) -> None:  # pragma: no cover - requires autobahn + router
+        tick_interval_s: float = 1.0, mapping_authority: Any = None) -> None:  # pragma: no cover - router
     from autobahn.asyncio.component import Component, run as ab_run  # type: ignore[import-not-found]
     from autobahn.wamp.exception import ApplicationError  # type: ignore[import-not-found]
     from autobahn.wamp.types import RegisterOptions  # type: ignore[import-not-found]
 
     binder = CallerBinder(principals or default_principals())
-    rpc = CoordinatorRpc(coordinator, snapshots)
+    rpc = CoordinatorRpc(coordinator, snapshots, mapping_authority)
+    resolver = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="sdio-resolve")
     writer = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="sdio-writer")
 
     comp = Component(
@@ -223,7 +261,11 @@ def run(coordinator: Any, snapshots: Any, *, transport: Mapping[str, Any], realm
                 caller = binder.bind(getattr(details, "caller_authid", None),
                                      getattr(details, "caller_authrole", None),
                                      getattr(details, "caller", None))
-                return await on_writer(lambda: rpc.dispatch(proc, caller, payload or {}))
+                resolved = None
+                if proc == PROC_OP_SET_BOARD_MAPPING:
+                    resolved = await asyncio.get_running_loop().run_in_executor(
+                        resolver, lambda: rpc.resolve_mapping(caller, payload or {}))
+                return await on_writer(lambda: rpc.dispatch(proc, caller, payload or {}, resolved=resolved))
             except RpcError as exc:
                 raise ApplicationError(exc.uri, exc.message)
         return handler
@@ -232,7 +274,8 @@ def run(coordinator: Any, snapshots: Any, *, transport: Mapping[str, Any], realm
     async def joined(session: Any, _details: Any) -> None:
         log.info("coordinator joined realm=%s as %s; registering procedures", realm, authid)
         opts = RegisterOptions(details_arg="details", match="exact")
-        for proc in sorted(COORDINATOR_CALLABLE_BY_AGENT | COORDINATOR_CALLABLE_BY_RECONCILER):
+        for proc in sorted(COORDINATOR_CALLABLE_BY_AGENT | COORDINATOR_CALLABLE_BY_RECONCILER
+                           | COORDINATOR_CALLABLE_BY_OPERATOR):
             if proc == PROC_REQUEST_SNAPSHOT:
                 continue
             await session.register(wrap(proc), proc, options=opts)

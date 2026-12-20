@@ -51,6 +51,14 @@ class EvidenceObservation:
     external_board_id: str = ""
     authenticated_board_id: str = ""
     detail: str = ""
+    # Monotonic time at which the observation STARTED, when it was made earlier
+    # than refresh() (background observer). Evidence age counts from here.
+    observed_mono: Optional[float] = None
+    # Reporting only (never used as proof on their own):
+    #   provisioning_state: Crossplane Device view, e.g. "ready", "not-ready", "absent"
+    #   operational_state:  IoTronic board view, e.g. "online", "offline", "unknown"
+    provisioning_state: str = ""
+    operational_state: str = ""
 
 
 class BoardEvidenceSource(Protocol):
@@ -70,6 +78,7 @@ class BoardVerifier:
     _last_attempt: dict[tuple[str, str], float] = field(default_factory=dict)
     _epoch: dict[tuple[str, str], int] = field(default_factory=dict)
     _last_status: dict[tuple[str, str], str] = field(default_factory=dict)
+    _last_obs: dict[tuple[str, str], tuple[EvidenceObservation, float]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not isinstance(self.profile, RunProfile):
@@ -123,11 +132,24 @@ class BoardVerifier:
         except Exception as exc:  # noqa: BLE001 - adapter error is a soft failure
             obs = EvidenceObservation(EvidenceStatus.SOFT_FAILURE, detail=f"adapter error: {type(exc).__name__}")
 
+        if obs.observed_mono is not None:
+            if obs.observed_mono > start:
+                obs = EvidenceObservation(EvidenceStatus.SOFT_FAILURE, detail="observation from the future")
+            elif start - obs.observed_mono >= self.evidence_ttl_s:
+                obs = EvidenceObservation(EvidenceStatus.SOFT_FAILURE,
+                                          provisioning_state=obs.provisioning_state,
+                                          operational_state="unknown",
+                                          detail="latest observation older than evidence TTL")
+            else:
+                start = obs.observed_mono  # evidence age counts from the observation start
+        self._last_obs[k] = (obs, start)
+
         if obs.status is EvidenceStatus.SOFT_FAILURE:
-            self._last_status[k] = "soft failure; evidence not refreshed"
+            self._last_status[k] = f"soft failure; evidence not refreshed ({obs.detail})" if obs.detail \
+                else "soft failure; evidence not refreshed"
             return
         if obs.status is not EvidenceStatus.MATCHED:
-            self.invalidate(key, obs.status.value)
+            self.invalidate(key, f"{obs.status.value}: {obs.detail}" if obs.detail else obs.status.value)
             return
         if (obs.provider_scope, obs.managed_uid, obs.external_board_id) != mapping.identity_tuple():
             self.invalidate(key, "definite identity mismatch")
@@ -169,6 +191,34 @@ class BoardVerifier:
     # Backwards-compatible name.
     ensure_eligible = eligible
 
+    def board_report(self, key: ResourceKey, mapping: Optional[BoardMapping]) -> dict:
+        """Operator view, cache only (never calls the provider). Provisioning and
+        operational state are reported separately; only ``eligible`` is proof."""
+        k = key.as_tuple()
+        last = self._last_obs.get(k)
+        now = self.clock.monotonic()
+        try:
+            ev = self.eligible(key, mapping)
+            eligible, why = ev is not None or not self.integrated, "eligible"
+        except BoardIneligibleError as exc:
+            eligible, why = False, str(exc)
+        return {
+            "domain_id": key.domain_id,
+            "resource_id": key.resource_id,
+            "profile": self.profile.value,
+            "mapped": mapping is not None,
+            "provisioning_state": last[0].provisioning_state if last else "never observed",
+            "operational_state": last[0].operational_state if last else "never observed",
+            "last_observation": last[0].status.value if last else None,
+            "last_observation_detail": last[0].detail if last else "",
+            "last_observation_age_s": None if last is None else round(now - last[1], 1),
+            "eligible": eligible,
+            "eligibility_reason": why,
+            "evidence_remaining_s": self.remaining_grant_seconds(key, mapping) if self.integrated else None,
+            "epoch": self.epoch(key),
+            "last_status": self.last_status(key),
+        }
+
     def remaining_grant_seconds(self, key: ResourceKey, mapping: Optional[BoardMapping] = None,
                                 *, expected_epoch: Optional[int] = None) -> int:
         if not self.integrated:
@@ -181,6 +231,20 @@ class BoardVerifier:
         if expected_epoch is not None and ev.epoch != expected_epoch:
             return 0
         return ev.remaining_whole_seconds(self.clock.monotonic())
+
+
+def min_safe_evidence_ttl(observer_interval_s: float, tick_interval_s: float, *, poll_interval_s: float = 2.0,
+                          poll_latency_s: float = 1.0, observation_budget_s: float = 1.0) -> float:
+    """Smallest evidence TTL that keeps a SOURCE lease longer than one agent poll when
+    evidence comes from a background observer (R10 run 20261220T152037Z: a 6 s TTL gave
+    ~1 s source leases and revision churn).
+
+    worst evidence age at grant = observer period + observation duration + tick;
+    destination lease = int(TTL - age); source lease <= destination lower deadline
+    (minus poll latency) minus the A/B poll gap (< one poll); the source must still
+    outlast one more poll; +1 s for whole-second flooring."""
+    age = observer_interval_s + observation_budget_s + tick_interval_s
+    return age + poll_latency_s + poll_interval_s + poll_interval_s + 1.0
 
 
 @dataclass

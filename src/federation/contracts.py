@@ -47,7 +47,10 @@ def require_ident(value: object, what: str) -> str:
 ROLE_AGENT = "agent"
 ROLE_COORDINATOR = "coordinator"
 ROLE_RECONCILER = "reconciler"
-PRODUCTION_ROLES = frozenset({ROLE_AGENT, ROLE_COORDINATOR, ROLE_RECONCILER})
+# Operator: board-mapping administration. Admitted ONLY on the local Unix
+# service socket (never the LAN listener); see config.template.json.
+ROLE_OPERATOR = "operator"
+PRODUCTION_ROLES = frozenset({ROLE_AGENT, ROLE_COORDINATOR, ROLE_RECONCILER, ROLE_OPERATOR})
 ROUTER_AGENT_ROLE_PREFIX = "agent-"
 
 
@@ -78,7 +81,19 @@ PROC_SYNC_INTENTS = "sdio.coordinator.v1.sync_intents"
 PROC_FLOW_STATUS = "sdio.coordinator.v1.flow_status"
 COORDINATOR_CALLABLE_BY_RECONCILER = frozenset({PROC_SYNC_INTENTS, PROC_FLOW_STATUS})
 
-COORDINATOR_REGISTERED = COORDINATOR_CALLABLE_BY_AGENT | COORDINATOR_CALLABLE_BY_RECONCILER
+# Operator -> coordinator (exact). Board mappings are operator-owned: never
+# derived from agent inventory, IOFlows or provider listings.
+PROC_OP_SET_BOARD_MAPPING = "sdio.operator.v1.set_board_mapping"
+PROC_OP_REMOVE_BOARD_MAPPING = "sdio.operator.v1.remove_board_mapping"
+PROC_OP_LIST_BOARD_MAPPINGS = "sdio.operator.v1.list_board_mappings"
+PROC_OP_BOARD_STATUS = "sdio.operator.v1.board_status"
+COORDINATOR_CALLABLE_BY_OPERATOR = frozenset(
+    {PROC_OP_SET_BOARD_MAPPING, PROC_OP_REMOVE_BOARD_MAPPING, PROC_OP_LIST_BOARD_MAPPINGS, PROC_OP_BOARD_STATUS}
+)
+
+COORDINATOR_REGISTERED = (
+    COORDINATOR_CALLABLE_BY_AGENT | COORDINATOR_CALLABLE_BY_RECONCILER | COORDINATOR_CALLABLE_BY_OPERATOR
+)
 
 # Agent-registered, coordinator-callable (exact per domain).
 PROC_AGENT_PREFIX = "sdio.agent.v1."
@@ -300,6 +315,8 @@ class SnapshotResult:
 
 
 # --- proposed lab timing defaults (management plane only) ----------------
+# provider_scope of every Stack4Things/Crossplane board mapping.
+S4T_PROVIDER_SCOPE = "s4t"
 BOARD_REFRESH_INTERVAL_S = 2.0
 BOARD_EVIDENCE_TTL_S = 6.0
 DEFAULT_ENDPOINT_LEASE_S = 10

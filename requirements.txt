@@ -1,0 +1,12 @@
+# SDIO Ubuntu management plane: direct dependencies, pinned to the versions the test
+# suite passed on (2026-12-20: 134 isolated + 8 host-mode, Python 3.12.16).
+# Install (as done on 2026-12-17):
+#   uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt
+# Exact rebuild of the whole environment: requirements-lock.txt
+# Run tools with PYTHONPATH cleared (the host's ROS PYTHONPATH breaks the venv):
+#   env -u PYTHONPATH .venv/bin/python ...
+crossbar==26.11.1     # management-plane WAMP router (sdio-crossbar unit)
+autobahn==26.11.2     # coordinator, reconciler, operator CLI, reference agent
+twisted==26.10.0      # pulled in by crossbar/autobahn; pinned for reproducibility
+txaio==26.11.1
+pytest==9.2.0         # tests (isolated + host-mode)

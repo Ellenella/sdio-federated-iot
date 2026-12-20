@@ -5,7 +5,8 @@
     "No anonymous role or auth anywhere. Every permission is match=exact. One role per agent domain.",
     "LAN transport: WSS only, agent principals only, bound to ONE address (@@BIND_IP@@), never 0.0.0.0.",
     "Service transport: Unix socket (not reachable from Windows, unlike 127.0.0.1 under mirrored networking).",
-    "Tickets are env references; Crossbar env substitution syntax must be verified against the installed version."
+    "Tickets are env references; Crossbar env substitution syntax must be verified against the installed version.",
+    "Operator role (board mappings) is admitted ONLY on the Unix service socket; the coordinator still re-checks role and allowlist."
   ],
   "version": 2,
   "controller": {},
@@ -403,6 +404,66 @@
                     "publisher": false
                   },
                   "cache": true
+                },
+                {
+                  "uri": "sdio.operator.v1.board_status",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.operator.v1.list_board_mappings",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.operator.v1.remove_board_mapping",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.operator.v1.set_board_mapping",
+                  "match": "exact",
+                  "allow": {
+                    "call": false,
+                    "register": true,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
                 }
               ]
             },
@@ -426,6 +487,71 @@
                 },
                 {
                   "uri": "sdio.coordinator.v1.sync_intents",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                }
+              ]
+            },
+            {
+              "name": "operator",
+              "permissions": [
+                {
+                  "uri": "sdio.operator.v1.board_status",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.operator.v1.list_board_mappings",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.operator.v1.remove_board_mapping",
+                  "match": "exact",
+                  "allow": {
+                    "call": true,
+                    "register": false,
+                    "publish": false,
+                    "subscribe": false
+                  },
+                  "disclose": {
+                    "caller": true,
+                    "publisher": false
+                  },
+                  "cache": true
+                },
+                {
+                  "uri": "sdio.operator.v1.set_board_mapping",
                   "match": "exact",
                   "allow": {
                     "call": true,
@@ -516,6 +642,10 @@
                 "sdio-reconciler": {
                   "ticket": "${SDIO_TICKET_RECONCILER}",
                   "role": "reconciler"
+                },
+                "sdio-operator": {
+                  "ticket": "${SDIO_TICKET_OPERATOR}",
+                  "role": "operator"
                 }
               }
             }

@@ -219,7 +219,18 @@ async def agent(a: argparse.Namespace) -> int:
                 "domain_id": a.domain, "value": seq, "sequence": seq, "source": "sdio_ref_agent"}
 
     await session.register(read_local, f"sdio.agent.v1.{a.domain}.read_local", options=RegisterOptions(match="exact"))
-    await session.call(P + "register", {"inventory": inventory})
+    # The coordinator may join the router after us (e.g. right after a management-plane restart):
+    # until it has registered, register fails with wamp.error.no_such_procedure. Not authoritative,
+    # so retry instead of exiting; any held deadlines are unaffected.
+    while True:
+        try:
+            await session.call(P + "register", {"inventory": inventory})
+            break
+        except BaseException as exc:  # noqa: BLE001
+            if isinstance(exc, (KeyboardInterrupt, SystemExit, asyncio.CancelledError)):
+                raise
+            emit(event="register-retry", error=err_uri(exc))
+            await asyncio.sleep(1.0)
     emit(event="registered", inventory=[i["resource_id"] for i in inventory])
 
     # (flow_uid, role) -> {"revision", "deadline"(local monotonic)}

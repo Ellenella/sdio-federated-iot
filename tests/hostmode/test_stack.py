@@ -69,7 +69,7 @@ class Stack:
         self.port = _free_port()
         self.procs: list[subprocess.Popen] = []
         self.tickets = {k: secrets.token_urlsafe(32) for k in
-                        ("INTERSECTION_A", "INTERSECTION_B", "COORDINATOR", "RECONCILER")}
+                        ("INTERSECTION_A", "INTERSECTION_B", "COORDINATOR", "RECONCILER", "OPERATOR")}
         self.env = {**os.environ, "PYTHONPATH": str(ROOT / "src"),
                     **{f"SDIO_TICKET_{k}": v for k, v in self.tickets.items()}}
         self.sock = self.dir / "run" / "cb.sock"
@@ -207,6 +207,7 @@ def test_refused_joins(stack, tmp_path):
         ("A ticket as B", dict(authid="intersection-b", ticket=t["INTERSECTION_A"])),
         ("coordinator over WSS", dict(authid="sdio-coordinator")),
         ("reconciler over WSS", dict(authid="sdio-reconciler")),
+        ("operator over WSS", dict(authid="sdio-operator")),
         ("agent over service socket", dict(authid="intersection-b", url=f"unix:{stack.sock}", ca=None,
                                            connect_host=None)),
         ("IP instead of DNS name", dict(authid="intersection-b", url=f"wss://127.0.0.1:{stack.port}/ws",
@@ -302,3 +303,41 @@ def test_snapshot_correlated_and_authorized(stack):
         finally:
             s.leave()
     run(scenario())
+
+
+def test_operator_role_boundaries_on_real_router(stack):
+    """Host-mode (real Crossbar, isolated profile): operator calls work only for the
+    operator principal on the service socket; agents and the reconciler are denied
+    by the ROUTER; in the isolated profile mappings cannot be set at all."""
+    from federation.contracts import COORDINATOR_CALLABLE_BY_OPERATOR, PROC_OP_LIST_BOARD_MAPPINGS, \
+        PROC_OP_SET_BOARD_MAPPING
+
+    async def go():
+        sock = dict(url=f"unix:{stack.sock}", ca=None, connect_host=None)
+        out = {}
+        op, _ = await stack.join("sdio-operator", **sock)
+        out["list"] = await op.call(PROC_OP_LIST_BOARD_MAPPINGS, {})
+        try:
+            await op.call(PROC_OP_SET_BOARD_MAPPING, {"domain_id": "intersection-b", "resource_id": "sensor-b",
+                                                      "device": "sdio-r09-board-1"})
+            out["set"] = "allowed"
+        except Exception as exc:  # noqa: BLE001
+            out["set"] = getattr(exc, "error", repr(exc))
+        op.leave()
+        denied = {}
+        for authid, kw in (("sdio-reconciler", sock), ("intersection-b", {})):
+            s, _ = await stack.join(authid, **kw)
+            for proc in sorted(COORDINATOR_CALLABLE_BY_OPERATOR):
+                try:
+                    await s.call(proc, {"domain_id": "intersection-b", "resource_id": "sensor-b", "device": "x"})
+                    denied[(authid, proc)] = "ALLOWED"
+                except Exception as exc:  # noqa: BLE001
+                    denied[(authid, proc)] = getattr(exc, "error", repr(exc))
+            s.leave()
+        await asyncio.sleep(0.2)
+        return out, denied
+
+    out, denied = run(go())
+    assert out["list"] == {"profile": "isolated", "mappings": []}
+    assert out["set"] == "sdio.error.denied"
+    assert denied and all(v == "wamp.error.not_authorized" for v in denied.values()), denied

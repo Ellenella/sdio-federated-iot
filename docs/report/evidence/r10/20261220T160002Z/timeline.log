@@ -1,0 +1,40 @@
+17:00:02 +    0.0s R10 run 20261220T160002Z (integrated, local host; reference agents, not Windows agents)
+17:00:02 +    0.5s preconditions {"units_active": true, "restarts": {"sdio-crossbar": "0", "sdio-coordinator": "0", "sdio-reconciler": "0"}, "profile": "integrated", "device": {"uid": "178a76b8-f0e3-4b05-8dac-166e66655869", "board_uuid": "6ea93a59-c19a-4084-bcf4-c2373d54a6c1", "Ready": "True", "Synced": "True"}}
+17:00:03 +    1.0s T1/T3 authorized lookup, online board
+17:00:04 +    1.8s   ok: eligible + online after 0.9s
+17:00:08 +    6.5s   ok: flow configured (both reference agents ACKed) after 4.7s
+17:00:09 +    7.0s == authorized device lookup: PASS 
+17:00:09 +    7.4s == online board detection: PASS 
+17:00:09 +    7.4s T2 unauthorized lookups
+17:00:13 +   11.1s   ok: rogue Device got a board UUID after 3.2s
+17:00:28 +   23.1s == unauthorized device lookup: PASS 
+17:00:28 +   23.1s T6 invalid mapping
+17:00:31 +   26.3s == invalid board mapping: PASS 
+17:00:31 +   26.3s T4 offline: Lightning Rod scaled to 0
+17:01:06 +   58.8s   Lightning Rod pod gone 32.0s after scale-down (SIGTERM ignored upstream)
+17:01:07 +   59.4s   ok: operational offline after 0.6s
+17:01:07 +   59.9s   ok: B source grant gone after 0.0s
+17:01:09 +   61.0s == offline board detection: PASS 
+17:01:09 +   61.0s T7 reconnection: Lightning Rod scaled to 1
+17:01:15 +   67.5s   ok: operational online again after 4.5s
+17:01:18 +   70.6s   ok: flow configured again after 3.1s
+17:01:19 +   71.0s == board reconnection: PASS 
+17:01:19 +   71.0s T5 IoTronic API unavailable: iotronic-conductor scaled to 0
+17:01:53 +  103.0s   conductor pod gone 31.9s after scale-down
+17:01:54 +  103.7s   ok: soft failure, operational unknown after 0.7s
+17:02:01 +  110.4s   ok: evidence expired -> not eligible after 6.7s
+17:02:01 +  110.4s   ok: B source grant gone after 0.0s
+17:02:35 +  141.1s   ok: online again after API restore after 8.1s
+17:02:38 +  144.7s   ok: flow configured again after 3.5s
+17:02:38 +  144.7s == IoTronic API unavailable: PASS 
+17:02:38 +  144.7s T8 provider restart
+17:04:10 +  227.7s == provider restart: PASS 
+17:04:10 +  227.7s T9 management plane restart (sdio-crossbar -> coordinator -> reconciler)
+17:04:19 +  237.1s   ok: all units active after 0.0s
+17:04:22 +  239.3s   ok: coordinator answering (operator status ok) after 2.1s
+17:04:25 +  242.6s   ok: board eligible again (fresh evidence after restart) after 3.3s
+17:04:26 +  243.9s   ok: flow configured again after 1.3s
+17:04:28 +  245.7s   ok: reconciler resumed (IOFlow Configured at new revision) after 1.8s
+17:04:28 +  246.2s == management plane restart: PASS 
+17:04:43 +  257.9s rogue Device deleted (board removed by deletionPolicy Delete)
+17:04:43 +  257.9s summary: authorized device lookup=pass, online board detection=pass, unauthorized device lookup=pass, invalid board mapping=pass, offline board detection=pass, board reconnection=pass, IoTronic API unavailable=pass, provider restart=pass, management plane restart=pass, Ubuntu/WSL restart (linger)=not-run

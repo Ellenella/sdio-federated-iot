@@ -1,0 +1,113 @@
+{"authrole": "agent-intersection-b", "domain": "intersection-b", "event": "joined", "session": 2026811653150540, "t": 1.67}
+{"event": "registered", "inventory": ["sensor-b"], "t": 1.68}
+{"active": [], "event": "state", "outcome": "ok", "t": 1.69}
+{"active": [], "event": "state", "outcome": "ok", "t": 3.7}
+{"event": "install", "flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "revision": 13, "role": "source", "source": "intersection-b/sensor-b", "t": 5.69, "target": "remote-input-1"}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 5.7}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 7.71}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.97, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 9.72}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.97, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 11.72}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.97, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 13.73}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 15.72}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.96, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 17.74}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.96, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 19.74}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.96, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 21.74}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.97, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 23.73}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 25.73}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 27.72}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 29.73}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 31.72}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 33.73}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 35.73}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 37.73}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 39.74}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 41.73}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 43.74}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 45.74}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 47.74}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 49.74}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 51.74}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 53.74}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 55.75}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.97, "revision": 13, "role": "source"}], "event": "state", "outcome": "ok", "t": 57.76}
+{"event": "removed", "flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "reason": "board ineligible: no current board evidence (invalidated: offline: IoTronic board offline)", "revision": 13, "role": "source", "t": 59.75}
+{"active": [], "event": "state", "outcome": "ok", "t": 59.75}
+{"active": [], "event": "state", "outcome": "ok", "t": 61.75}
+{"active": [], "event": "state", "outcome": "ok", "t": 63.76}
+{"active": [], "event": "state", "outcome": "ok", "t": 65.75}
+{"event": "install", "flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "revision": 14, "role": "source", "source": "intersection-b/sensor-b", "t": 67.76, "target": "remote-input-1"}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.97, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 67.77}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.96, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 69.78}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.96, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 71.78}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 73.76}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 75.76}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.97, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 77.77}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 79.77}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.95, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 81.8}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 83.77}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.97, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 85.78}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.97, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 87.78}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.97, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 89.79}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.97, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 91.79}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.97, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 93.79}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 95.78}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.97, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 97.79}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.96, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 99.81}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.97, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 101.79}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 2.98, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 103.79}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 0.98, "revision": 14, "role": "source"}], "event": "state", "outcome": "ok", "t": 105.8}
+{"event": "expired-locally", "flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "revision": 14, "role": "source", "t": 107.8}
+{"active": [], "event": "state", "outcome": "ok", "t": 107.8}
+{"active": [], "event": "state", "outcome": "ok", "t": 109.79}
+{"active": [], "event": "state", "outcome": "ok", "t": 111.8}
+{"active": [], "event": "state", "outcome": "ok", "t": 113.8}
+{"active": [], "event": "state", "outcome": "ok", "t": 115.8}
+{"active": [], "event": "state", "outcome": "ok", "t": 117.8}
+{"active": [], "event": "state", "outcome": "ok", "t": 119.8}
+{"active": [], "event": "state", "outcome": "ok", "t": 121.8}
+{"active": [], "event": "state", "outcome": "ok", "t": 123.8}
+{"active": [], "event": "state", "outcome": "ok", "t": 125.81}
+{"active": [], "event": "state", "outcome": "ok", "t": 127.81}
+{"active": [], "event": "state", "outcome": "ok", "t": 129.81}
+{"active": [], "event": "state", "outcome": "ok", "t": 131.81}
+{"active": [], "event": "state", "outcome": "ok", "t": 133.82}
+{"active": [], "event": "state", "outcome": "ok", "t": 135.82}
+{"event": "install", "flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "revision": 15, "role": "source", "source": "intersection-b/sensor-b", "t": 137.82, "target": "remote-input-1"}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.97, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 137.83}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 139.83}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 141.83}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 143.83}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 145.83}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 147.83}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 149.84}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 151.84}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 153.84}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.96, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 155.86}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.96, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 157.87}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 159.85}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 161.84}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 163.85}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.96, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 165.87}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 167.85}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.96, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 169.87}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 171.85}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.96, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 173.87}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.91, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 175.93}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.94, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 177.9}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.95, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 179.89}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 181.87}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.96, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 183.88}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 185.87}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 187.86}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 189.87}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.9, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 191.95}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.97, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 193.88}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.97, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 195.89}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 197.88}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 199.88}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 201.88}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 203.88}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.99, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 205.88}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 207.89}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 209.89}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 5.98, "revision": 15, "role": "source"}], "event": "state", "outcome": "ok", "t": 211.89}

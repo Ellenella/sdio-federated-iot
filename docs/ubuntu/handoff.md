@@ -7,9 +7,9 @@ Environment:   Ubuntu 22.04.5 on WSL2, mirrored networking, ON Windows A (not a 
                Verified access: this WSL instance only. Nothing was run on native Windows A or on B.
 Git:           branch ubuntu-management, local commits only (no push).
 Contract:      provisional-ubuntu-v1 (NOT approved; needs sdio-contract-review with A and B).
-Profile:       isolated in use; integrated backend (S4T + provider) deployed in K3s, R10 wiring pending (Phase 3).
-Stack state:   2026-12-20: SDIO units NOT running after a WSL reboot (no user systemd manager:
-               run `sudo loginctl enable-linger ellen`, action U2). S4T backend + provider RUNNING in K3s.
+Profile:       integrated in use (Phase 3 done; R10 local run 20261220T160002Z: 9 pass, 1 not-run).
+Stack state:   2026-12-20 17:05: linger enabled for ellen (root linger off); SDIO units RUNNING via
+               systemd --user. S4T backend + provider RUNNING in K3s.
 ```
 
 ## 1. Milestone status
@@ -23,7 +23,7 @@ Stack state:   2026-12-20: SDIO units NOT running after a WSL reboot (no user sy
 | M4 | Lab deployment: real CA/tickets, LAN listener, launcher | **done, running** | WSL-local probes only |
 | M5 | Windows A/B connection (firewall, hosts, real agents) | **not started**: needs the Windows owners (§4, §5) | — |
 | M6 | E1–E4 integration experiments | not started (needs M5) | — |
-| M7 | R09/R10 provider + joined lifecycle | **R09 done** (2026-12-20, `docs/report/evidence/r09/`); R10 wiring next (Phase 3) | integrated, local K3s |
+| M7 | R09/R10 provider + joined lifecycle | **R09 done**; **R10 done locally** (2026-12-20, `docs/report/evidence/r10/README.md`: 9 pass; the linger/WSL-restart test is not-run) | integrated, local K3s, reference agents |
 
 ## 2. What changed today
 
@@ -98,6 +98,7 @@ If A's address changes: `scripts/sdio_mgmt.sh stop && scripts/sdio_mgmt.sh rende
 - ACK every served install with `kind="install"` and its `offer_seq`, **after every renewal**.
 - Deadline = local monotonic poll start + `lease_seconds` (max 10 s). Enforce it without WAMP. Forward only under a current source grant. The forwarder should check the deadline per sample, not per poll.
 - `read_local(payload)`: echo `correlation_id`, return one observation within the timeout, never start a stream.
+- `register` can fail with `wamp.error.no_such_procedure` for about 2 s after a management-plane restart (the agent rejoins before the coordinator re-registers). Treat it as non-authoritative: keep the current deadlines and retry every ~1 s. The reference agent does this (R10 run `20261220T155149Z` failed without it).
 - `controller_sync`: reserved (agent-registered, coordinator-callable). Semantics still unconfirmed.
 
 ## 7. Approvals: given and remaining

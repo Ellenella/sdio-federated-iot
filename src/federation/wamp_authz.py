@@ -24,11 +24,13 @@ from typing import Optional
 from federation.contracts import (
     AGENT_PROC_KINDS,
     COORDINATOR_CALLABLE_BY_AGENT,
+    COORDINATOR_CALLABLE_BY_OPERATOR,
     COORDINATOR_CALLABLE_BY_RECONCILER,
     COORDINATOR_REGISTERED,
     PROC_AGENT_PREFIX,
     ROLE_AGENT,
     ROLE_COORDINATOR,
+    ROLE_OPERATOR,
     ROLE_RECONCILER,
     SessionInfo,
     is_valid_ident,
@@ -82,6 +84,11 @@ class WampAuthorizer:
                 return AuthzDecision(True, "reconciler->coordinator intent sync/status")
             return AuthzDecision(False, f"reconciler may not call {procedure}")
 
+        if role == ROLE_OPERATOR:
+            if procedure in COORDINATOR_CALLABLE_BY_OPERATOR:
+                return AuthzDecision(True, "operator->coordinator board mapping administration")
+            return AuthzDecision(False, f"operator may not call {procedure}")
+
         return AuthzDecision(False, f"unknown role denied: {role}")
 
     def authorize_register(self, registrant: SessionInfo, procedure: str) -> AuthzDecision:
@@ -98,8 +105,8 @@ class WampAuthorizer:
             if domain != registrant.domain_id:
                 return AuthzDecision(False, f"wrong domain: cannot register another domain's {kind}")
             return AuthzDecision(True, f"agent registers own {kind}")
-        if role == ROLE_RECONCILER:
-            return AuthzDecision(False, "reconciler registers no WAMP procedures")
+        if role in (ROLE_RECONCILER, ROLE_OPERATOR):
+            return AuthzDecision(False, f"{role} registers no WAMP procedures")
         return AuthzDecision(False, f"unknown role denied: {role}")
 
     def require_call(self, caller: SessionInfo, procedure: str, **kwargs) -> None:

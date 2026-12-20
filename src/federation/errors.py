@@ -37,3 +37,8 @@ class NotAuthoritativeError(FederationError):
 
 class StoreConflictError(FederationError):
     """Constraint violation (e.g. duplicate/ambiguous board mapping)."""
+
+
+class BoardMappingRejectedError(FederationError):
+    """Operator board mapping refused (not allowlisted, Device absent/unprovisioned,
+    board ID not the one the provider recorded, or board already mapped)."""

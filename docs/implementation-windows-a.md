@@ -3,8 +3,8 @@
 ## Confirmed deployment and scope
 
 - Windows A: this OpenCode session; Intersection A, native Mosquitto A and edge processes.
-- Windows B: Claude Code; Intersection B, native Mosquitto B and edge processes.
-- Ubuntu management: Claude Code inside WSL2 on Windows A; Crossbar, coordinator, SQLite, K3s and reconciler.
+- Windows B: Intersection B, native Mosquitto B and edge processes.
+- Ubuntu management: inside WSL2 on Windows A; Crossbar, coordinator, SQLite, K3s and reconciler.
 - Three logical environments on TWO physical PCs. Do not describe WSL2 as a third independent physical PC.
 - Network: private LAN supplied by an external phone hotspot or router, not either Windows PC. Exact device, addresses, client isolation and WSL exposure remain to be verified.
 - Continuous data: Sensor B -> Broker B -> Agent B -> Broker A -> Agent A -> stable local input -> Controller A. Ubuntu is control-plane only, except authorized one-shot snapshots.
@@ -69,7 +69,7 @@ M5/M6: run faults and collect sanitized evidence. Freeze tested dependencies and
 
 ## Approved strengthening work
 
-- Propose a repository-root AGENTS.md as shared cross-tool instructions, with CLAUDE.md explicitly directing Claude sessions to read it. Verify the tools actually load/read the instructions. Include topology, module ownership, contract approval and no secret logging. Creation belongs to implementation mode.
+- Propose shared project rules for all workstreams. Include topology, module ownership, contract approval and no secret logging. Creation belongs to implementation mode.
 - Add Windows/Linux CI for unit/contract tests and schema checks without requiring lab hardware. Keep real LAN integration distinct.
 - Generate platform-appropriate dependency locks after smoke tests; isolate Crossbar compatibility if necessary.
 - Extend .gitignore for local configs, secrets/private keys, kubeconfigs, SQLite sidecars, caches and private logs; retain sanitized examples and evaluation data intentionally.

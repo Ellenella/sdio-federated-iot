@@ -1,6 +1,6 @@
 # Windows B milestones
 
-Owner: Windows B (Claude Code). Source: [implementation-windows-b.md](implementation-windows-b.md) and the [sdio-windows-b skill](../.claude/skills/sdio-windows-b/SKILL.md). Rules: [AGENTS.md](../AGENTS.md).
+Owner: Windows B. Source: [implementation-windows-b.md](implementation-windows-b.md).
 
 Status values: `not started` · `in progress` · `blocked` · `done`. Evidence class for every check: **mock**, **same-host** or **multi-host**. A milestone is `done` only when every exit check has evidence of the required class.
 

@@ -1,11 +1,11 @@
-# Ubuntu WSL2 management implementation plan — Claude Code
+# Ubuntu WSL2 management implementation plan
 
 ## Confirmed topology
 
 Ubuntu is a WSL2 environment ON WINDOWS A, not a third independent physical PC. The project has three logical environments on two physical hosts:
 - Windows A: OpenCode; native Intersection A broker and edge application.
-- Windows B: Claude Code; native Intersection B and shared agent/transport/source implementation.
-- Ubuntu WSL2 on A: this Claude Code session; management only.
+- Windows B: native Intersection B and shared agent/transport/source implementation.
+- Ubuntu WSL2 on A: this workstream; management only.
 
 Private hotspot LAN connects the Windows PCs. Continuous observations travel directly B -> A over MQTT/TLS. Ubuntu hosts Crossbar/WAMP, coordinator, SQLite, K3s and reconciler; only authorized one-shot snapshots may return observations through the coordinator. No project MQTT broker or continuous relay here.
 
@@ -84,7 +84,7 @@ R09 and R10 are required for an integrated result. Use the existing provider fir
 
 ## Approved strengthening and delivery
 
-- Follow shared AGENTS.md and Claude reference instructions; explicitly read them.
+- Follow the shared project rules; explicitly read them.
 - Contribute Linux/Windows CI-compatible unit, contract, SQL and schema checks; run actual K3s/LAN tests separately.
 - Lock verified platform dependencies and isolate Crossbar conflicts. Do not commit credentials, kubeconfigs, SQLite or private logs.
 - Supply Bash preflight/start/stop and recovery/backup instructions, coordinated with A-side WSL exposure scripts. No automatic broad firewall changes or secret-bearing command lines.

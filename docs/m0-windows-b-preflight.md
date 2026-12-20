@@ -1,6 +1,6 @@
 # M0 network preflight — Windows B
 
-Session: Windows B (Claude Code), native Windows, run 2026-12-16 ~15:43 UTC. All checks read-only. SSID, MAC/BSSID and hostnames are left out on purpose.
+Session: Windows B, native Windows, run 2026-12-16 ~15:43 UTC. All checks read-only. SSID, MAC/BSSID and hostnames are left out on purpose.
 Milestone: [M0 in milestones-windows-b.md](milestones-windows-b.md#m0--prove-the-real-lan). Skill: `sdio-network-preflight`.
 
 ## Inventory (this PC)

@@ -57,6 +57,7 @@ AGENTS.md
 AGENT-START.md
 CLAUDE.md
 docs/skills-guide.md
+docs/*_claude*
 scripts/check_skills.py
 tests/test_skills.py
 

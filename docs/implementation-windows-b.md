@@ -1,11 +1,11 @@
-# Windows B implementation plan — Claude Code
+# Windows B implementation plan
 
 ## Fixed context
 
 Three logical environments on TWO physical PCs:
 - Windows A / Intersection A: OpenCode; destination and shared/local simulation ownership.
-- Windows B / Intersection B: this Claude Code workstream; source and shared edge transport/agent ownership.
-- Ubuntu manager: another Claude Code session, WSL2 ON WINDOWS A, not a separate physical PC.
+- Windows B / Intersection B: this workstream; source and shared edge transport/agent ownership.
+- Ubuntu manager: another workstream, WSL2 ON WINDOWS A, not a separate physical PC.
 
 Use the private hotspot LAN. Test peer reachability; do not assume hotspot clients can communicate. Ubuntu coordinates over WAMP; continuous B -> A data goes directly over MQTT/TLS. No third project MQTT broker on Ubuntu. Read docs/implementation-specification.md, docs/detailed-software-design.md and diagrams 01–06 before coding.
 
@@ -65,7 +65,7 @@ Wait for the reviewed shared-contract checkpoint; contribute transport requireme
 
 ## Approved strengthening
 
-- Follow shared AGENTS.md plus the AGENT-START.md reference; read both explicitly and preserve topology/ownership constraints.
+- Follow the shared project rules; read them explicitly and preserve topology/ownership constraints.
 - Contribute Windows/Linux CI-safe contract and unit tests; do not label mocks as real LAN tests.
 - Use tested platform dependency locks supplied by shared packaging owner; report compatibility changes before editing shared metadata.
 - Keep credentials, private keys, local configs and raw private logs out of Git; use sanitized fixtures/examples.

@@ -48,3 +48,12 @@ logs/
 configs/mosquitto/*.passwd
 configs/mosquitto/*.conf
 !configs/mosquitto/*.conf.example
+
+# Agent tooling and instructions (kept local, not in the shared repository)
+.claude/
+.opencode/
+AGENTS.md
+CLAUDE.md
+
+# Local virtual-environment backups
+.venv-py314.bak/

@@ -8,32 +8,50 @@ does not drop routes: they live until their lease ends or a new registration.
 from __future__ import annotations
 
 import asyncio
+import json
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import TypeVar
 
-from .forwarder import (
-    MAX_AGE_SECONDS,
-    SCHEMA,
-    Assignment,
-    Clock,
-    InvalidPayload,
-    Observation,
-    SourceForwarder,
-    observation_topic,
+from pydantic import ValidationError
+
+from ..common.clock import Clock
+from ..common.control import (
+    MAX_AGE_MS,
+    DiscoveryRequest,
+    DiscoveryResponse,
+    PollRequest,
+    PollResponse,
+    ReadLocalRequest,
+    RegistrationRequest,
+    RegistrationResponse,
+    SensorHealth,
+    SnapshotRequest,
+    SnapshotResponse,
+    SourceRouteHealth,
 )
+from ..common.models import Ack, AckResult, Assignment, Observation, Operation, Role, parse_wire
+from ..common.topics import local_observation
+from .destination import DestinationEndpoint
+from .forwarder import MAX_AGE_SECONDS, SourceForwarder, is_fresh
 from .mqtt_client import Message, MessagingPort
 from .wamp_client import FederationError, FederationPort
 
 CAPABILITY = "vehicle-count"
+SCHEMA = "traffic.observation.v1"
+_M = TypeVar("_M")
 
 
-class DestinationPort(Protocol):
-    """Adapter point for Windows A's DestinationMapper (signature to be agreed)."""
+def _parse(model: type[_M], data: object) -> _M:
+    """Strictly validate a WAMP dictionary against a shared wire model."""
+    try:
+        return model.model_validate_json(json.dumps(data))
+    except (ValidationError, TypeError, ValueError, RecursionError) as exc:
+        raise FederationError("sdio.error.invalid", f"not a valid {model.__name__}") from exc
 
-    async def install_destination(self, assignment: Assignment, *, deadline: float, session_id: str) -> bool: ...
-    async def revoke(self, uid: str, revision: int) -> None: ...
-    def route_health(self) -> list[dict]: ...
+
+def _wire(model) -> dict:
+    return model.model_dump(mode="json", by_alias=True)
 
 
 @dataclass
@@ -59,7 +77,7 @@ class DomainAgent:
         clock: Clock,
         *,
         forwarder: SourceForwarder | None = None,
-        destination: DestinationPort | None = None,
+        destination: DestinationEndpoint | None = None,
     ) -> None:
         self.config = config
         self._federation = federation
@@ -71,9 +89,9 @@ class DomainAgent:
         self.poll_interval = 1.0
         self._epoch = 0
         self._polling = False
-        self._grants: dict[tuple[str, str], _Grant] = {}
-        self._retired: dict[tuple[str, str], int] = {}
-        self._acks: dict[tuple[str, int, str, str], None] = {}
+        self._grants: dict[str, _Grant] = {}  # source routes, keyed by uid
+        self._retired: dict[str, int] = {}
+        self._acks: dict[tuple[str, int, str, str], dict] = {}
         self._latest: tuple[Observation, float] | None = None
         self._revoked_exports: set[str] = set()
         self.invalid_assignments = 0
@@ -89,13 +107,13 @@ class DomainAgent:
 
     async def start_local(self) -> None:
         await self._local.connect()
-        topic = observation_topic(self.config.domain_id, self.config.sensor_id)
+        topic = local_observation(self.config.domain_id, self.config.sensor_id)
         await self._local.subscribe(topic, self.on_local_message)
 
     def on_local_message(self, message: Message) -> None:
         try:
-            obs = Observation.parse(message.payload)
-        except InvalidPayload:
+            obs = parse_wire(Observation, message.payload)
+        except ValueError:
             return
         if obs.domain_id != self.config.domain_id or obs.resource_id != self.config.sensor_id:
             return
@@ -107,35 +125,36 @@ class DomainAgent:
         if self._latest is None:
             return None
         obs, received = self._latest
-        if self._clock.monotonic() - received > MAX_AGE_SECONDS or not obs.is_fresh(self._clock.utc_now()):
+        if self._clock.monotonic() - received > MAX_AGE_SECONDS or not is_fresh(obs, self._clock):
             return None
         return obs
 
     async def read_local(self, request: dict) -> dict:
         """RPC handler for the coordinator: cached sample only, never a stream."""
-        resource = request.get("resource_id")
-        if resource != self.config.sensor_id or not self.export_allowed(resource):
+        req = _parse(ReadLocalRequest, request)
+        if req.resource_id != self.config.sensor_id or not self.export_allowed(req.resource_id):
             raise FederationError("sdio.error.denied")
         obs = self._fresh_local()
         if obs is None:
             raise FederationError("sdio.error.unavailable")
-        return {"request_id": request.get("request_id"), "observation": obs.to_wire()}
+        return SnapshotResponse(request_id=req.request_id, observation=obs).model_dump(mode="json", by_alias=True)
 
     # --- control plane -----------------------------------------------------
     async def register(self) -> None:
         epoch = self._epoch
-        reply = await self._federation.register(
-            {"agent_instance": self.config.agent_instance, "resources": self.config.resources}
+        request = _parse(
+            RegistrationRequest,
+            {"agent_instance": self.config.agent_instance, "resources": self.config.resources},
         )
-        session = reply.get("session_id")
-        if epoch != self._epoch or not isinstance(session, str) or not session:
-            raise FederationError("sdio.error.invalid", "unusable registration reply")
-        interval = reply.get("poll_interval_seconds")
-        if type(interval) in (int, float) and 0 < interval <= 10:
-            self.poll_interval = float(interval)
-        # A new session invalidates every route and ACK of the old one.
-        for key in list(self._grants):
-            await self._remove(key)
+        reply = _parse(RegistrationResponse, await self._federation.register(
+            request.model_dump(mode="json", by_alias=True, exclude_none=True)))
+        if epoch != self._epoch:
+            raise FederationError("sdio.error.invalid", "registration superseded")
+        self.poll_interval = float(reply.poll_interval_seconds)
+        session = str(reply.session_id)
+        # A new session invalidates every source route and pending ACK of the old one.
+        for uid in list(self._grants):
+            await self._remove(uid)
         self._grants.clear()
         self._retired.clear()
         self._acks.clear()
@@ -143,6 +162,8 @@ class DomainAgent:
         self.session_id = session
         if self._forwarder:
             await self._forwarder.set_session(session)
+        if self._destination:  # A's endpoint keeps a same-revision route dormant (contract C7)
+            await self._destination.begin_session(reply.session_id)
 
     def session_lost(self) -> None:
         self._epoch += 1
@@ -150,21 +171,17 @@ class DomainAgent:
 
     def report_health(self) -> dict:
         now = self._clock.monotonic()
-        age = None if self._latest is None else int((now - self._latest[1]) * 1000)
-        routes = self._forwarder.route_health() if self._forwarder else []
+        age = None if self._latest is None else min(MAX_AGE_MS, max(0, int((now - self._latest[1]) * 1000)))
+        sensor = SensorHealth(
+            resource_id=self.config.sensor_id,
+            fresh=self._fresh_local() is not None,
+            last_sample_age_ms=age,
+            export=self.export_allowed(self.config.sensor_id),
+        )
+        routes = [SourceRouteHealth(**r) for r in (self._forwarder.route_health() if self._forwarder else [])]
         if self._destination:
-            routes += self._destination.route_health()
-        return {
-            "sensor_health": [
-                {
-                    "resource_id": self.config.sensor_id,
-                    "fresh": self._fresh_local() is not None,
-                    "last_sample_age_ms": age,
-                    "export": self.export_allowed(self.config.sensor_id),
-                }
-            ],
-            "route_health": routes,
-        }
+            routes += list(self._destination.route_health())
+        return {"sensor_health": [_wire(sensor)], "route_health": [_wire(r) for r in routes]}
 
     async def poll(self) -> bool:
         """One poll in flight. True only if an authoritative reply was applied."""
@@ -174,8 +191,10 @@ class DomainAgent:
         try:
             session, epoch = self.session_id, self._epoch
             started = self._clock.monotonic()  # leases count from request start
+            request = {"session_id": session, **self.report_health()}
+            _parse(PollRequest, request)  # never send something the contract rejects
             try:
-                reply = await self._federation.poll({"session_id": session, **self.report_health()})
+                reply = await self._federation.poll(request)
             except FederationError as exc:  # NOT an empty assignment set
                 if exc.code == "sdio.error.stale_session" and epoch == self._epoch:
                     self.session_lost()
@@ -195,88 +214,81 @@ class DomainAgent:
         if self.session_id is None or response.get("session_id") != self.session_id:
             return
         session, epoch = self.session_id, self._epoch
-        wanted: dict[tuple[str, str], Assignment] = {}
+        wanted: dict[tuple[str, Role], Assignment] = {}
         for raw in response["assignments"]:
             try:
-                a = Assignment.from_wire(raw)
-            except InvalidPayload:
+                a = _parse(Assignment, raw)
+            except FederationError:
                 self.invalid_assignments += 1
                 continue
-            own = a.source_domain if a.role == "source" else a.target_domain
+            own = a.source_domain if a.role is Role.SOURCE else a.target_domain
             if own != self.config.domain_id:
                 self.invalid_assignments += 1
                 continue
             wanted[(a.uid, a.role)] = a
 
-        for key, grant in list(self._grants.items()):
-            new = wanted.get(key)
+        sources = {uid: a for (uid, role), a in wanted.items() if role is Role.SOURCE}
+        for uid, grant in list(self._grants.items()):
+            new = sources.get(uid)
             if new is None or new.revision != grant.assignment.revision or grant.deadline <= self._clock.monotonic():
-                await self._remove(key)
+                await self._remove(uid)
 
-        for key, a in wanted.items():
+        for uid, a in sources.items():
             if epoch != self._epoch:
                 return
-            if a.revision <= self._retired.get(key, -1):
+            if a.revision <= self._retired.get(uid, -1):
                 continue  # recovery needs a new revision
             deadline = poll_started + a.lease_seconds
             if deadline <= self._clock.monotonic():
-                await self._remove(key)
+                await self._remove(uid)
                 continue
-            grant = self._grants.get(key)
+            grant = self._grants.get(uid)
             if grant is not None:  # same revision: renew without resubscribing
                 grant.deadline = deadline
-                if a.role == "source" and self._forwarder and not self._forwarder.renew(a.uid, a.revision, deadline):
-                    await self._remove(key)
+                if self._forwarder and not self._forwarder.renew(uid, a.revision, deadline):
+                    await self._remove(uid)
                 continue
-            installed = await self._install(a, deadline, session)
-            if not installed:
+            if not self._forwarder or not await self._forwarder.install_source(a, deadline=deadline, session_id=session):
                 continue  # no ACK; retried on the next poll
             if epoch != self._epoch or self._clock.monotonic() >= deadline:
-                await self._uninstall(a)
+                await self._forwarder.remove(uid, a.revision)
                 continue
-            self._grants[key] = _Grant(a, deadline)
-            self._acks[(a.uid, a.revision, a.role, "install")] = None
+            self._grants[uid] = _Grant(a, deadline)
+            self._queue(self._source_ack(a, Operation.INSTALL))
 
-    async def _install(self, a: Assignment, deadline: float, session: str) -> bool:
-        if a.role == "source" and self._forwarder:
-            return await self._forwarder.install_source(a, deadline=deadline, session_id=session)
-        if a.role == "destination" and self._destination:
-            return await self._destination.install_destination(a, deadline=deadline, session_id=session)
-        return False
+        if self._destination and epoch == self._epoch:
+            incoming = PollResponse(
+                session_id=uuid.UUID(session),
+                assignments=[a for (_, role), a in wanted.items() if role is Role.DESTINATION],
+            )
+            for ack in await self._destination.apply_poll(incoming, poll_started_monotonic=poll_started):
+                self._queue(ack)
 
-    async def _uninstall(self, a: Assignment) -> None:
-        if a.role == "source" and self._forwarder:
-            await self._forwarder.remove(a.uid, a.revision)
-        elif a.role == "destination" and self._destination:
-            await self._destination.revoke(a.uid, a.revision)
+    def _source_ack(self, a: Assignment, operation: Operation) -> Ack:
+        return Ack(session_id=uuid.UUID(self.session_id), uid=a.uid, revision=a.revision, role=Role.SOURCE,
+                   operation=operation, result=AckResult.OK, reason=None)
 
-    async def _remove(self, key: tuple[str, str]) -> None:
-        grant = self._grants.pop(key, None)
+    def _queue(self, ack: Ack) -> None:
+        self._acks[(ack.uid, ack.revision, ack.role.value, ack.operation.value)] = _wire(ack)
+
+    async def _remove(self, uid: str) -> None:
+        grant = self._grants.pop(uid, None)
         if grant is None:
             return
         a = grant.assignment
-        self._retired[key] = max(a.revision, self._retired.get(key, -1))
-        await self._uninstall(a)
-        self._acks.pop((a.uid, a.revision, a.role, "install"), None)
-        self._acks[(a.uid, a.revision, a.role, "remove")] = None
+        self._retired[uid] = max(a.revision, self._retired.get(uid, -1))
+        if self._forwarder:
+            await self._forwarder.remove(uid, a.revision)
+        self._acks.pop((uid, a.revision, Role.SOURCE.value, Operation.INSTALL.value), None)
+        if self.session_id is not None:
+            self._queue(self._source_ack(a, Operation.REMOVE))
 
     async def flush_acks(self) -> None:
         for key in list(self._acks):
             if self.session_id is None:
                 return
-            uid, revision, role, operation = key
             try:
-                await self._federation.ack(
-                    {
-                        "session_id": self.session_id,
-                        "uid": uid,
-                        "revision": revision,
-                        "role": role,
-                        "operation": operation,
-                        "result": "ok",
-                        "reason": None,
-                    }
-                )
+                await self._federation.ack(self._acks[key])
             except FederationError as exc:
                 if exc.code == "sdio.error.stale_session":
                     self.session_lost()
@@ -287,11 +299,13 @@ class DomainAgent:
 
     async def expire(self) -> None:
         now = self._clock.monotonic()
-        for key, grant in list(self._grants.items()):
+        for uid, grant in list(self._grants.items()):
             if now >= grant.deadline:
-                await self._remove(key)
+                await self._remove(uid)
         if self._forwarder:
             await self._forwarder.expire(now)
+        if self._destination:
+            await self._destination.sweep_once()
 
     async def get_snapshot(
         self, resource_id: str | None, *, source_domain: str, request_id: str
@@ -299,33 +313,26 @@ class DomainAgent:
         """One-shot discover + read. Installs no route."""
         if self.session_id is None:
             raise FederationError("sdio.error.unavailable", "not registered")
-        found = await self._federation.discover(
-            {"session_id": self.session_id, "source_domain": source_domain, "capability": CAPABILITY, "schema": SCHEMA}
-        )
+        query = _parse(DiscoveryRequest, {
+            "session_id": self.session_id, "source_domain": source_domain, "capability": CAPABILITY, "schema": SCHEMA})
+        found = _parse(DiscoveryResponse, await self._federation.discover(_wire(query)))
         matches = [
-            r["resource_id"]
-            for r in found.get("resources", [])
-            if r.get("domain_id") == source_domain
-            and r.get("available") is True
-            and resource_id in (None, r.get("resource_id"))
+            r.resource_id
+            for r in found.resources
+            if r.domain_id == source_domain and r.available and resource_id in (None, r.resource_id)
         ]
         if not matches:
             raise FederationError("sdio.error.unavailable", "no authorized resource")
-        reply = await self._federation.snapshot(
-            {
-                "session_id": self.session_id,
-                "source_domain": source_domain,
-                "resource_id": matches[0],
-                "request_id": request_id,
-            }
-        )
-        if reply.get("request_id") != request_id:
+        query = _parse(SnapshotRequest, {
+            "session_id": self.session_id, "source_domain": source_domain, "resource_id": matches[0],
+            "request_id": request_id})
+        reply = _parse(SnapshotResponse, await self._federation.snapshot(_wire(query)))
+        if str(reply.request_id) != request_id:
             raise FederationError("sdio.error.invalid", "uncorrelated reply")
-        try:
-            obs = Observation.from_wire(reply.get("observation"))
-        except InvalidPayload as exc:
-            raise FederationError("sdio.error.invalid", str(exc)) from exc
-        if obs.domain_id != source_domain or obs.resource_id != matches[0] or not obs.is_fresh(self._clock.utc_now()):
+        if reply.error is not None:
+            raise FederationError(reply.error.code.value)
+        obs = reply.observation
+        if obs.domain_id != source_domain or obs.resource_id != matches[0] or not is_fresh(obs, self._clock):
             raise FederationError("sdio.error.invalid", "wrong or stale observation")
         return obs
 

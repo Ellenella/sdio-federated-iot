@@ -19,7 +19,10 @@ from .test_mosquitto import INGRESS, PEER_ACL, READY, Broker, paho
 
 if READY:
     from sdio_federated_iot.domain.agent import AgentConfig, DomainAgent
-    from sdio_federated_iot.domain.forwarder import SourceForwarder, SystemClock, ingress_topic, observation_topic
+    from sdio_federated_iot.domain.forwarder import SourceForwarder
+    from sdio_federated_iot.common.clock import SystemClock
+    from sdio_federated_iot.common.topics import local_observation as observation_topic
+    from sdio_federated_iot.common.topics import peer_ingress as ingress_topic
     from sdio_federated_iot.domain.mqtt_client import MqttSettings, PahoMqttClient
     from tests.unit.fakes import FakeFederation  # noqa: F401  (also puts src on the path)
 
@@ -58,7 +61,8 @@ class BrokerOutageTest(unittest.IsolatedAsyncioTestCase):
                                                        self.peer_pw["peer-b"], self.ca), timeout=5),
             {A: ("localhost", self.peer.port)}, lambda r: self.agent.export_allowed(r), clock, min_interval=0.1)
         self.federation = FakeFederation()
-        self.agent = DomainAgent(AgentConfig(B, "sensor-b", [{"id": "sensor-b", "kind": "sensor", "export": True}]),
+        self.agent = DomainAgent(AgentConfig(B, "sensor-b", [{"id": "sensor-b", "kind": "sensor", "capability": "vehicle-count",
+                                                          "schema": "traffic.observation.v1", "export": True}]),
                                  self.federation, local, clock, forwarder=self.forwarder)
         self.sensor, _, _ = paho("sensor-b", self.pw["sensor-b"], self.local.port)
         self.closers.append(self.sensor)

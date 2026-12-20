@@ -1,0 +1,45 @@
+# Broker A (native Windows Mosquitto) — EXAMPLE, NOT VERIFIED.
+#
+# Status: written from spec §7.1/§11.1 on Windows A. Not run: Mosquitto is
+# not installed on A. Before use, check every option against the installed
+# release (Windows B runs 2.1.4; 2.1 deprecates some per-listener settings in
+# favour of plugins) and against B's working broker-b config. Replace <...>
+# placeholders; never commit real password files, keys or this file with
+# real paths (copy to an ignored local name, e.g. broker-a.conf).
+#
+# Port 1883: on PC A, WSL's mosquitto currently holds 127.0.0.1:1883 through
+# mirrored loopback. Either disable it (Ubuntu approval 5) or change the
+# local listener port here AND mqtt.local_port in configs/domain-a.yaml.
+
+# Separate authentication/authorization per listener, so local role
+# credentials cannot be used on the LAN-facing peer listener.
+per_listener_settings true
+
+persistence false
+max_packet_size 9216
+max_queued_messages 100
+max_inflight_messages 20
+message_size_limit 8192
+log_type error
+log_type warning
+log_type notice
+connection_messages true
+
+# --- Local listener: loopback only, local roles ------------------------
+listener 1883 127.0.0.1
+allow_anonymous false
+password_file <ABS_PATH>\mosquitto\broker-a-local.passwd
+acl_file <ABS_PATH>\configs\mosquitto\broker-a-local.acl
+
+# --- Peer listener: TLS on A's LAN address, peer-b only ------------------
+# Bind the current Wi-Fi address (rediscover each session; hotspot renumbers).
+# Windows Defender rule: allow TCP 8883 from B's current address only.
+listener 8883 <A_LAN_IP>
+allow_anonymous false
+password_file <ABS_PATH>\mosquitto\broker-a-peer.passwd
+acl_file <ABS_PATH>\configs\mosquitto\broker-a-peer.acl
+cafile <ABS_PATH>\tls\lab-ca.crt
+certfile <ABS_PATH>\tls\intersection-a.lab.crt
+keyfile <ABS_PATH>\tls\intersection-a.lab.key
+tls_version tlsv1.2
+require_certificate false

@@ -1,21 +1,24 @@
-"""Process wiring for the Windows B agent and requester.
+"""Process wiring for the edge agent and requester (either domain).
 
-TEMPORARY config loader: replace with Windows A's common/config.py once it is
-available. "*_ref" values name environment variables; secrets are never read
-from the YAML file.
+Config and credential references are resolved with Windows A's common/ modules:
+each "*_ref" names an environment variable holding a file path.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
-import os
-from pathlib import Path
 from typing import Mapping
 
-from .agent import CAPABILITY, AgentConfig, DomainAgent
-from .forwarder import SCHEMA, TARGET_SLOT, SourceForwarder, SystemClock
-from .mqtt_client import MqttSettings, PahoMqttClient
+from ..common.clock import SystemClock
+from ..common.config import DomainConfig, load_domain_config
+from ..common.logging import EventLogger
+from ..common.secrets import SecretError, resolve_mqtt_credentials, resolve_path, resolve_text_secret, role_ref
+from .agent import CAPABILITY, SCHEMA, AgentConfig, DomainAgent
+from .destination import DestinationEndpoint
+from .forwarder import SourceForwarder
+from .input_mapper import DestinationMapper
+from .mqtt_client import LocalBus, MqttSettings, PahoMqttClient
 from .request import SnapshotResponder
 from .wamp_client import AutobahnWampClient, FederationError, WampSettings
 
@@ -26,76 +29,57 @@ class ConfigError(Exception):
     pass
 
 
-def load_config(path: str) -> dict:
+def load_config(path: str) -> DomainConfig:
     import yaml
 
     try:
-        data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as exc:
-        raise ConfigError(f"cannot read config: {exc}") from exc
-    if not isinstance(data, dict) or data.get("domain_id") not in ("intersection-a", "intersection-b"):
-        raise ConfigError("domain_id must be intersection-a or intersection-b")
-    for key in ("sensor_id", "remote_input_id", "mqtt", "peers", "wamp", "sensor"):
-        if key not in data:
-            raise ConfigError(f"missing config key: {key}")
-    if data["mqtt"].get("local_host") not in ("127.0.0.1", "localhost", "::1"):
+        config = load_domain_config(path)
+    except (OSError, ValueError, yaml.YAMLError) as exc:  # pydantic errors are ValueErrors
+        raise ConfigError(f"cannot load config: {exc}") from exc
+    if config.mqtt.local_host not in ("127.0.0.1", "localhost", "::1"):
         raise ConfigError("the local broker must be on loopback")
-    return data
+    return config
 
 
-def resolve(env: Mapping[str, str], ref: str) -> str:
-    value = env.get(ref)
-    if not value:
-        raise ConfigError(f"environment variable {ref} is not set")
-    return value
+def local_settings(cfg: DomainConfig, env: Mapping[str, str], role: str, client_id: str | None = None) -> MqttSettings:
+    user = f"{role}-{cfg.domain_id[-1]}"
+    ref = getattr(cfg.mqtt, f"{role}_credential_ref") or role_ref(cfg.mqtt.local_credential_ref, role)
+    try:
+        creds = resolve_mqtt_credentials(ref, expected_username=user, env=env)
+    except SecretError as exc:
+        raise ConfigError(str(exc)) from exc
+    return MqttSettings(cfg.mqtt.local_host, cfg.mqtt.local_port, client_id or user,
+                        username=creds.username, password=creds.password)
 
 
-def _ca(env: Mapping[str, str], ref: str) -> str:
-    path = resolve(env, ref)
-    if not Path(path).is_file():
-        raise ConfigError(f"{ref} does not point to a CA certificate file")
-    return path
-
-
-def local_settings(cfg: dict, env: Mapping[str, str], role: str, client_id: str | None = None) -> MqttSettings:
-    user = f"{role}-{cfg['domain_id'][-1]}"
-    mqtt = cfg["mqtt"]
-    return MqttSettings(
-        mqtt["local_host"],
-        mqtt["local_port"],
-        client_id or user,
-        username=user,
-        password=resolve(env, mqtt[f"{role}_credential_ref"]),
-    )
-
-
-def peer_settings(cfg: dict, env: Mapping[str, str]) -> dict[str, MqttSettings]:
+def peer_settings(cfg: DomainConfig, env: Mapping[str, str]) -> dict[str, MqttSettings]:
     """Trusted allowlist. TLS is mandatory for every peer."""
-    return {
-        target: MqttSettings(
-            peer["host"],
-            peer["port"],
-            peer["identity"],
-            username=peer["identity"],
-            password=resolve(env, peer["credential_ref"]),
-            ca_path=_ca(env, peer["ca_ref"]),
-        )
-        for target, peer in cfg["peers"].items()
-    }
+    settings = {}
+    try:
+        for target, peer in cfg.peers.items():
+            creds = resolve_mqtt_credentials(peer.credential_ref, expected_username=peer.identity, env=env)
+            settings[target] = MqttSettings(peer.host, peer.port, peer.identity, username=creds.username,
+                                            password=creds.password, ca_path=str(resolve_path(peer.ca_ref, env)))
+    except SecretError as exc:
+        raise ConfigError(str(exc)) from exc
+    return settings
 
 
-def wamp_settings(cfg: dict, env: Mapping[str, str]) -> WampSettings:
-    wamp = cfg["wamp"]
-    return WampSettings(
-        wamp["url"], wamp["realm"], wamp["authid"], resolve(env, wamp["secret_ref"]), _ca(env, wamp["ca_ref"])
-    )
+def wamp_settings(cfg: DomainConfig, env: Mapping[str, str]) -> WampSettings:
+    wamp = cfg.wamp
+    try:
+        secret = resolve_text_secret(wamp.secret_ref, env)
+        ca = str(resolve_path(wamp.ca_ref or cfg.mqtt.peer_ca_ref, env))
+    except SecretError as exc:
+        raise ConfigError(str(exc)) from exc
+    return WampSettings(wamp.url, wamp.realm, wamp.authid, secret, ca)
 
 
-def inventory(cfg: dict) -> list[dict]:
+def inventory(cfg: DomainConfig) -> list[dict]:
     common = {"capability": CAPABILITY, "schema": SCHEMA}
     return [
-        {"id": cfg["sensor_id"], "kind": "sensor", **common, "export": cfg["sensor"].get("export") is True},
-        {"id": cfg["remote_input_id"], "kind": "controller-input", **common, "slot": TARGET_SLOT, "export": False},
+        {"id": cfg.sensor_id, "kind": "sensor", **common, "export": cfg.sensor.export},
+        {"id": cfg.remote_input_id, "kind": "controller-input", **common, "slot": cfg.remote_slot, "export": False},
     ]
 
 
@@ -106,10 +90,18 @@ async def run_agent(cfg: dict, env: Mapping[str, str], stop: asyncio.Event) -> N
     wamp_config = wamp_settings(cfg, env)
 
     clock = SystemClock()
-    federation = AutobahnWampClient(cfg["domain_id"])
+    federation = AutobahnWampClient(cfg.domain_id)
     agent: DomainAgent
+    bus = LocalBus(local)
+    destination = DestinationEndpoint(
+        mapper=DestinationMapper(domain_id=cfg.domain_id, target_slot=cfg.remote_slot,
+                                 controller_id=cfg.controller_id, clock=clock, publisher=bus),
+        bus=bus,
+        clock=clock,
+        logger=EventLogger(component="agent", domain=cfg.domain_id, run_id="agent", clock=clock),
+    )
     forwarder = SourceForwarder(
-        cfg["domain_id"],
+        cfg.domain_id,
         local,
         lambda target: PahoMqttClient(peers[target]),
         {target: (s.host, s.port) for target, s in peers.items()},
@@ -117,11 +109,12 @@ async def run_agent(cfg: dict, env: Mapping[str, str], stop: asyncio.Event) -> N
         clock,
     )
     agent = DomainAgent(
-        AgentConfig(cfg["domain_id"], cfg["sensor_id"], inventory(cfg)),
+        AgentConfig(cfg.domain_id, cfg.sensor_id, inventory(cfg)),
         federation,
         local,
         clock,
         forwarder=forwarder,
+        destination=destination,
     )
     federation.set_read_local(agent.read_local)
     federation.on_session_lost = agent.session_lost

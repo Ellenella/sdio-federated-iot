@@ -88,4 +88,18 @@ M5/M6: run faults and collect sanitized evidence. Freeze tested dependencies and
 
 ## Handoff rules
 
-Use a shared reviewed contract commit and separate focused feature branches. Exchange commit IDs, changed interfaces, tests and blockers. Do not run destructive Git commands or overwrite untracked work. No dashboard, extra central MQTT broker, bidirectional MVP, dynamic ACL subsystem or HA redesign is included.
+Use a shared reviewed contract commit and separate focused feature branches. Exchange commit IDs, changed interfaces, tests and blockers. Do not run destructive Git commands or overwrite untracked work. No additional device-management dashboard, extra central MQTT broker, bidirectional MVP, dynamic ACL subsystem or HA redesign is included.
+
+## Integrated run · two PCs, three environments
+
+Follow [§12 of the implementation specification](implementation-specification.md#12-stack4things-and-crossplane-integration-gate) and [the design rationale](detailed-software-design.md). Windows A and B join the same private external hotspot or router. Ubuntu WSL2 shares PC A. Verify isolation, reachability and clocks first. The integrated run connects one verified board to intersection-b/sensor-b. An isolated synthetic run is useful for debugging and must be labelled separately.
+
+| Checkpoint | Responsibility and evidence |
+|---|---|
+| Baseline | Keep Mosquitto A and the light native on Windows. Set local count to 10. Expect a 12 s next-green request without remote input. |
+| Destination | Install exact ingress for the current UID and revision. ACK only after the subscription succeeds. Reject traffic before activation, stale revisions, expired leases and duplicates. |
+| Positive | For a fresh count of 25 at B, record sequence and accepted monotonic time, mode and 17 s next-green request. Changes apply at phase boundaries. |
+| Negative | Keep A and B running. Ubuntu removes the board association while B continues sampling. Reject late input after cutoff, clear cached remote state on revoke or expiry and record return to 12 s. Test silence separately at the 5 s freshness bound. |
+| Recovery | Prove fresh installation after rebind. Stop only WSL2 for the management fault. Preserve native edge logs and verify both local loops survive. |
+
+A owns no provider credentials. Correlate records with B and Ubuntu by flow UID, revision, boot ID and sequence. Measure local intervals with a monotonic clock.

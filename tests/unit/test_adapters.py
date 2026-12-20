@@ -10,7 +10,8 @@ from types import SimpleNamespace
 
 from .fakes import A, B, BOOT, FakeBus, FakeClock, Rig, observation
 from sdio_federated_iot.domain.mqtt_client import MqttError, MqttSettings, PahoMqttClient
-from sdio_federated_iot.domain.request import SnapshotRequester, SnapshotResponder, request_topic
+from sdio_federated_iot.domain.request import SnapshotRequester, SnapshotResponder
+from sdio_federated_iot.common.topics import snapshot_request
 from sdio_federated_iot.domain.wamp_client import AutobahnWampClient, FederationError, WampSettings
 
 OK = SimpleNamespace(is_failure=False)
@@ -167,7 +168,8 @@ class SnapshotTest(unittest.IsolatedAsyncioTestCase):
         responder = SnapshotResponder(rig.agent, rig.local)
         await responder.start()
         # The fake agent is B, so it asks for A's resource.
-        rig.federation.resources = [{"domain_id": A, "resource_id": "sensor-a", "available": True}]
+        rig.federation.resources = [{"domain_id": A, "resource_id": "sensor-a", "capability": "vehicle-count",
+                                      "schema": "traffic.observation.v1", "available": True}]
         rig.federation.snapshot_reply = observation(rig.clock, domain_id=A, resource_id="sensor-a")
         return rig, responder
 
@@ -204,8 +206,8 @@ class SnapshotTest(unittest.IsolatedAsyncioTestCase):
     async def test_duplicate_request_answered_once(self):
         rig, responder = await self._rig()
         body = {"request_id": BOOT, "source_domain": A, "capability": "vehicle-count", "schema": "traffic.observation.v1"}
-        rig.local.deliver(request_topic(B), body)
-        rig.local.deliver(request_topic(B), body)
+        rig.local.deliver(snapshot_request(B), body)
+        rig.local.deliver(snapshot_request(B), body)
         await asyncio.gather(*responder.tasks)
         self.assertEqual(len(rig.local.published), 1)
 

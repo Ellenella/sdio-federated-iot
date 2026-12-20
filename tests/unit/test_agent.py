@@ -75,17 +75,17 @@ class AgentTest(unittest.IsolatedAsyncioTestCase):
         rig = Rig()
         await rig.ready()
         with self.assertRaises(FederationError):
-            await rig.agent.read_local({"resource_id": "sensor-b", "request_id": "r"})
+            await rig.agent.read_local({"resource_id": "sensor-b", "request_id": "5d0c3f6e-8f6e-4d1c-9a55-2f2f6f3f9d10"})
         rig.sample()
-        reply = await rig.agent.read_local({"resource_id": "sensor-b", "request_id": "r"})
+        reply = await rig.agent.read_local({"resource_id": "sensor-b", "request_id": "5d0c3f6e-8f6e-4d1c-9a55-2f2f6f3f9d10"})
         self.assertEqual(reply["observation"]["vehicle_count"], 25)
         self.assertNotIn("vehicle_count", str(rig.agent.report_health()))
         with self.assertRaises(FederationError):
-            await rig.agent.read_local({"resource_id": "light-b"})
+            await rig.agent.read_local({"resource_id": "light-b", "request_id": "5d0c3f6e-8f6e-4d1c-9a55-2f2f6f3f9d10"})
         rig.clock.t += 6
         self.assertFalse(rig.agent.report_health()["sensor_health"][0]["fresh"])
         with self.assertRaises(FederationError):
-            await rig.agent.read_local({"resource_id": "sensor-b"})
+            await rig.agent.read_local({"resource_id": "sensor-b", "request_id": "5d0c3f6e-8f6e-4d1c-9a55-2f2f6f3f9d10"})
 
 
 if __name__ == "__main__":

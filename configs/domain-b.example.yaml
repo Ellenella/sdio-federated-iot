@@ -1,7 +1,8 @@
-# Windows B / intersection-b example. Copy to a Git-ignored local file.
-# "*_ref" values are NAMES of environment variables read at startup, never secrets.
-# Passwords/secrets go in those variables; LAB_CA_PATH holds the CA file path.
-# MQTT usernames are agent-b, requester-b and the peer "identity".
+# Windows B / intersection-b example. Copy to a Git-ignored *.local.yaml file.
+# "*_ref" values are NAMES of environment variables (see common/secrets.py). Each
+# variable holds a FILE PATH: MQTT refs point to {"username","password"} JSON,
+# WAMP secret_ref to a one-line secret file, CA refs to the PEM file itself.
+# Local role refs default to <local_credential_ref>_<ROLE> (SENSOR, LIGHT, CONTROLLER).
 domain_id: intersection-b
 sensor_id: sensor-b
 controller_id: controller-b
@@ -11,20 +12,24 @@ remote_slot: upstream-traffic
 mqtt:
   local_host: 127.0.0.1
   local_port: 1883
-  agent_credential_ref: LOCAL_MQTT_AGENT_B        # reads local observation and snapshot requests
-  requester_credential_ref: LOCAL_MQTT_REQUESTER_B
-peers:                                            # trusted allowlist, keyed by target domain
+  local_credential_ref: LOCAL_MQTT_CREDENTIALS
+  peer_advertised_host: intersection-b.lab
+  peer_port: 8883
+  peer_ca_ref: LAB_CA_PATH
+  agent_credential_ref: AGENT_MQTT_CREDENTIALS
+  requester_credential_ref: REQUESTER_MQTT_CREDENTIALS
+peers:                                        # trusted allowlist, keyed by target domain
   intersection-a:
-    host: intersection-a.lab                      # must match Broker A's certificate SAN (A is 10.99.201.82 today)
+    host: intersection-a.lab                  # must match Broker A's certificate SAN
     port: 8883
     identity: peer-b
-    credential_ref: PEER_MQTT_PEER_B
+    credential_ref: PEER_B_MQTT_CREDENTIALS
     ca_ref: LAB_CA_PATH
 wamp:
-  url: wss://sdio-mgmt.lab:8443/ws                # proposed; host/port not yet confirmed by Ubuntu owner
+  url: wss://sdio-mgmt.lab:8443/ws            # host mapped to A's current address
   realm: sdio
   authid: intersection-b
-  secret_ref: WAMP_SECRET_B
+  secret_ref: WAMP_SECRET
   ca_ref: LAB_CA_PATH
 sensor:
   interval_seconds: 1
@@ -36,5 +41,6 @@ controller:
   base_green_seconds: 10
   min_green_seconds: 5
   max_green_seconds: 20
+  fixed_green_seconds: 10
   yellow_seconds: 3
   red_seconds: 10

@@ -1,183 +1,22 @@
-"""Source forwarding B -> A (Windows B).
-
-PROVISIONAL CONTRACTS: Windows A's common/ modules (models, topics, clock) are
-not in this checkout. The records and topic builders below follow specification
-sections 6-9 and must be REPLACED by imports from common/ once available.
-"""
+"""Source forwarding B -> A (Windows B). Wire models, topics and clock come from common/."""
 
 from __future__ import annotations
 
-import json
-import re
-import time
-import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Callable, Protocol
+from typing import Callable
 
-from .mqtt_client import MAX_PAYLOAD_BYTES, Message, MessagingPort, MqttError
+from ..common.clock import Clock
+from ..common.models import Assignment, Observation, Role, RouteEnvelope, parse_wire
+from .mqtt_client import Message, MessagingPort, MqttError
 
-SCHEMA = "traffic.observation.v1"
 TARGET_SLOT = "upstream-traffic"
-MAX_LEASE_SECONDS = 10
 MAX_AGE_SECONDS = 5
 FUTURE_TOLERANCE_SECONDS = 1
-_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}\Z")
 
 
-class Clock(Protocol):
-    def monotonic(self) -> float: ...
-    def utc_now(self) -> datetime: ...
-
-
-class SystemClock:
-    def monotonic(self) -> float:
-        return time.monotonic()
-
-    def utc_now(self) -> datetime:
-        return datetime.now(timezone.utc)
-
-
-class InvalidPayload(ValueError):
-    pass
-
-
-def _ident(value: Any, name: str) -> str:
-    if not isinstance(value, str) or not _ID.match(value):
-        raise InvalidPayload(f"bad {name}")
-    return value
-
-
-def _int(value: Any, name: str, low: int, high: int) -> int:
-    if type(value) is not int or not low <= value <= high:  # rejects bool and float
-        raise InvalidPayload(f"bad {name}")
-    return value
-
-
-def observation_topic(domain: str, resource: str) -> str:
-    return f"domains/{_ident(domain, 'domain')}/resources/{_ident(resource, 'resource')}/observations"
-
-
-def ingress_topic(target: str, source: str, uid: str, revision: int) -> str:
-    return (
-        f"domains/{_ident(target, 'target')}/federation/ingress/"
-        f"{_ident(source, 'source')}/{_ident(uid, 'uid')}/{revision}"
-    )
-
-
-def density_for(count: int) -> str:
-    return "LOW" if count <= 9 else "MEDIUM" if count <= 19 else "HIGH"
-
-
-@dataclass(frozen=True)
-class Observation:
-    resource_id: str
-    domain_id: str
-    boot_id: str
-    sequence: int
-    observed_at: str  # original RFC3339 text, never rewritten
-    vehicle_count: int
-    traffic_density: str
-
-    FIELDS = frozenset(
-        {"schema", "resource_id", "domain_id", "boot_id", "sequence", "observed_at", "vehicle_count", "traffic_density"}
-    )
-
-    @classmethod
-    def from_wire(cls, data: Any) -> "Observation":
-        if not isinstance(data, dict) or set(data) != cls.FIELDS:
-            raise InvalidPayload("wrong observation fields")
-        if data["schema"] != SCHEMA:
-            raise InvalidPayload("wrong schema")
-        try:
-            uuid.UUID(data["boot_id"])
-            parsed = datetime.fromisoformat(data["observed_at"])
-        except (TypeError, ValueError, AttributeError) as exc:
-            raise InvalidPayload("bad boot_id or observed_at") from exc
-        if parsed.utcoffset() is None or parsed.utcoffset().total_seconds() != 0:
-            raise InvalidPayload("observed_at must be UTC")
-        count = _int(data["vehicle_count"], "vehicle_count", 0, 100)
-        if data["traffic_density"] != density_for(count):
-            raise InvalidPayload("density does not match count")
-        return cls(
-            _ident(data["resource_id"], "resource_id"),
-            _ident(data["domain_id"], "domain_id"),
-            data["boot_id"],
-            _int(data["sequence"], "sequence", 0, 2**63 - 1),
-            data["observed_at"],
-            count,
-            data["traffic_density"],
-        )
-
-    @classmethod
-    def parse(cls, payload: bytes) -> "Observation":
-        if len(payload) > MAX_PAYLOAD_BYTES:
-            raise InvalidPayload("payload too large")
-        try:
-            data = json.loads(payload.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError, RecursionError) as exc:
-            raise InvalidPayload("not JSON") from exc
-        return cls.from_wire(data)
-
-    def to_wire(self) -> dict:
-        return {"schema": SCHEMA, **{k: getattr(self, k) for k in self.__dataclass_fields__}}
-
-    def age_seconds(self, now: datetime) -> float:
-        return (now - datetime.fromisoformat(self.observed_at)).total_seconds()
-
-    def is_fresh(self, now: datetime, max_age: float = MAX_AGE_SECONDS) -> bool:
-        return -FUTURE_TOLERANCE_SECONDS <= self.age_seconds(now) <= max_age
-
-
-@dataclass(frozen=True)
-class Assignment:
-    uid: str
-    generation: int
-    revision: int
-    role: str
-    source_domain: str
-    source_resource: str
-    target_domain: str
-    target_slot: str
-    source_topic: str
-    peer_host: str
-    peer_port: int
-    ingress_topic: str
-    max_age_seconds: int
-    lease_seconds: int
-
-    @classmethod
-    def from_wire(cls, data: Any) -> "Assignment":
-        """Strict parse of the flat assignment in specification section 8.2."""
-        try:
-            if data["schema"] != SCHEMA or data["target_slot"] != TARGET_SLOT:
-                raise InvalidPayload("unsupported schema or slot")
-            if data["role"] not in ("source", "destination"):
-                raise InvalidPayload("bad role")
-            a = cls(
-                uid=_ident(data["uid"], "uid"),
-                generation=_int(data["generation"], "generation", 0, 2**63 - 1),
-                revision=_int(data["revision"], "revision", 0, 2**63 - 1),
-                role=data["role"],
-                source_domain=_ident(data["source_domain"], "source_domain"),
-                source_resource=_ident(data["source_resource"], "source_resource"),
-                target_domain=_ident(data["target_domain"], "target_domain"),
-                target_slot=data["target_slot"],
-                source_topic=data["source_topic"],
-                peer_host=str(data["peer_endpoint"]["host"]),
-                peer_port=_int(data["peer_endpoint"]["port"], "port", 1, 65535),
-                ingress_topic=data["ingress_topic"],
-                max_age_seconds=_int(data["max_age_seconds"], "max_age_seconds", 1, MAX_AGE_SECONDS),
-                lease_seconds=_int(data["lease_seconds"], "lease_seconds", 0, MAX_LEASE_SECONDS),
-            )
-        except (KeyError, TypeError) as exc:
-            raise InvalidPayload("missing or malformed assignment field") from exc
-        # Topics must be exactly the canonical ones: no arbitrary subscribe/publish.
-        if a.source_topic != observation_topic(a.source_domain, a.source_resource):
-            raise InvalidPayload("non-canonical source_topic")
-        if a.ingress_topic != ingress_topic(a.target_domain, a.source_domain, a.uid, a.revision):
-            raise InvalidPayload("non-canonical ingress_topic")
-        return a
+def is_fresh(observation: Observation, clock: Clock, max_age: float = MAX_AGE_SECONDS) -> bool:
+    age = (clock.utc_now() - observation.observed_at).total_seconds()
+    return -FUTURE_TOLERANCE_SECONDS <= age <= max_age
 
 
 @dataclass
@@ -190,7 +29,7 @@ class _Route:
     active: bool = False
     forwarded: int = 0
     last_sent: float = float("-inf")
-    high_water: tuple[str, int] | None = None
+    high_water: tuple[object, int] | None = None
 
 
 class SourceForwarder:
@@ -243,11 +82,11 @@ class SourceForwarder:
         """True only when the route is effective; False means do not ACK."""
         a = assignment
         if (
-            a.role != "source"
+            a.role is not Role.SOURCE
             or a.source_domain != self._domain
-            or a.target_domain == self._domain
+            or a.target_slot != TARGET_SLOT
             or session_id != self._session
-            or self._allow.get(a.target_domain) != (a.peer_host, a.peer_port)
+            or self._allow.get(a.target_domain) != (a.peer_endpoint.host, a.peer_endpoint.port)
             or not self._export_allowed(a.source_resource)
             or self._clock.monotonic() >= deadline
         ):
@@ -304,8 +143,8 @@ class SourceForwarder:
         if route is None or route.assignment.revision != assignment.revision:
             return
         try:
-            observation = Observation.parse(message.payload)
-        except InvalidPayload:
+            observation = parse_wire(Observation, message.payload)
+        except ValueError:
             self._drop("invalid")
             return
         self._forward(route, observation)
@@ -323,21 +162,20 @@ class SourceForwarder:
             return self._drop("expired")
         if not self._export_allowed(observation.resource_id):
             return self._drop("export_denied")
-        if not observation.is_fresh(self._clock.utc_now(), a.max_age_seconds):
+        if not is_fresh(observation, self._clock, a.max_age_seconds):
             return self._drop("stale")
         mark = route.high_water
         if mark is not None and mark[0] == observation.boot_id and observation.sequence <= mark[1]:
             return self._drop("duplicate")
         if now - route.last_sent < self._min_interval:
             return self._drop("rate")
-        envelope = {
-            "flow_uid": a.uid,
-            "assignment_revision": a.revision,
-            "target_domain": a.target_domain,
-            "target_slot": a.target_slot,
-            "observation": observation.to_wire(),
-        }
-        payload = json.dumps(envelope, separators=(",", ":")).encode()
+        payload = RouteEnvelope(
+            flow_uid=a.uid,
+            assignment_revision=a.revision,
+            target_domain=a.target_domain,
+            target_slot=a.target_slot,
+            observation=observation,
+        ).model_dump_json().encode()
         if not route.peer.publish(a.ingress_topic, payload, a.max_age_seconds):
             return self._drop("peer_unavailable")
         route.high_water = (observation.boot_id, observation.sequence)

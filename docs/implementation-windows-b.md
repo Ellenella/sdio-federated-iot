@@ -76,4 +76,18 @@ Wait for the reviewed shared-contract checkpoint; contribute transport requireme
 
 Run the common local simulation with domain-b configuration; E1 remains functional without Ubuntu. Prove permitted direct peer delivery and denied unauthorized topics. E2 returns one correlated snapshot without stream. E3 enables/revokes without controller restart. E4a/E4b produce bounded fallback and recovery with fresh authorization.
 
-Return commit ID, changed modules/interfaces, tests run and their environment, actual versions, sanitized logs, and unresolved blockers. Measure cross-host latency only after clock-skew verification. Use one reviewed contract revision across all sessions; do not silently change schemas, topics or lease semantics. No dashboard, central relay, reverse flow, dynamic ACL subsystem or HA scope is authorized.
+Return commit ID, changed modules/interfaces, tests run and their environment, actual versions, sanitized logs, and unresolved blockers. Measure cross-host latency only after clock-skew verification. Use one reviewed contract revision across all sessions; do not silently change schemas, topics or lease semantics. No additional device-management dashboard, central relay, reverse flow, dynamic ACL subsystem or HA scope is authorized.
+
+## Integrated run · two PCs, three environments
+
+Follow [§12 of the implementation specification](implementation-specification.md#12-stack4things-and-crossplane-integration-gate) and [the design rationale](detailed-software-design.md). Windows A and B join the same private external hotspot or router. Ubuntu WSL2 shares PC A. Verify isolation, reachability and clocks first. The integrated run connects one verified board to intersection-b/sensor-b. An isolated synthetic run is useful for debugging and must be labelled separately.
+
+| Checkpoint | Responsibility and evidence |
+|---|---|
+| Baseline | Keep a 25-vehicle local source active. Prove the local loop works without management. An incorrect board mapping must produce no authorized stream. |
+| Identity | Register intersection-b/sensor-b on the authenticated session. Ubuntu associates the lab board. Never claim that Lightning-Rod runs on B without actual evidence. Never let a sensor payload verify its own identity. |
+| Activation | Wait for the source assignment after A ACK. Record flow UID, revision, session reference, boot ID and sequence on the first direct MQTT/TLS publication to Broker A. Use separate local and peer clients. |
+| Negative | Keep local sampling during mapping withdrawal. Stop forwarding on revoke or deadline, whichever comes first. Capture the final forwarded sequence and a later local-only sample. Test sensor silence and WAMP loss independently. |
+| Recovery | Discard obsolete session responses, require a valid grant and ensure exactly one forward per fresh sequence. Revoke the flow and confirm that the local simulator still runs. |
+
+Send no continuous samples through Ubuntu. Share sanitized timing and correlation records with the destination and management workstreams. Keep secrets and raw credentials out of exports.

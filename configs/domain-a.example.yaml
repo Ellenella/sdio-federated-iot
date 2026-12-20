@@ -1,0 +1,36 @@
+domain_id: intersection-a
+sensor_id: sensor-a
+controller_id: controller-a
+light_id: light-a
+remote_input_id: controller-a-remote-input
+remote_slot: upstream-traffic
+mqtt:
+  local_host: 127.0.0.1
+  local_port: 1883
+  local_credential_ref: LOCAL_MQTT_CREDENTIALS
+  peer_advertised_host: intersection-a.lab
+  peer_port: 8883
+  peer_ca_ref: LAB_CA_PATH
+  agent_credential_ref: AGENT_MQTT_CREDENTIALS
+  requester_credential_ref: REQUESTER_MQTT_CREDENTIALS
+wamp:
+  url: wss://sdio-mgmt.lab:8443/ws
+  realm: sdio
+  authid: intersection-a
+  secret_ref: WAMP_SECRET
+  ca_ref: LAB_CA_PATH
+sensor:
+  interval_seconds: 1
+  profile: [5, 5, 8, 8, 10, 5]
+  max_vehicle_count: 100
+  export: false
+controller:
+  remote_timeout_seconds: 5
+  base_green_seconds: 10
+  min_green_seconds: 5
+  max_green_seconds: 20
+  fixed_green_seconds: 10
+  yellow_seconds: 3
+  red_seconds: 10
+# Destination domain in the MVP: A does not forward, so it has no peers.
+peers: {}

@@ -11,9 +11,9 @@ import unittest
 from pathlib import Path
 
 from .fakes import A, B, UID, FakeFederation, Rig, assignment, observation
+from sdio_federated_iot.common.models import Assignment, Observation  # noqa: E402
+from sdio_federated_iot.common.topics import snapshot_request, snapshot_response  # noqa: E402
 from sdio_federated_iot.domain.agent import AgentConfig, DomainAgent  # noqa: E402
-from sdio_federated_iot.domain.forwarder import Assignment, Observation  # noqa: E402
-from sdio_federated_iot.domain.request import request_topic, response_topic  # noqa: E402
 
 DIR = Path(__file__).resolve().parents[1] / "fixtures" / "contract"
 AGENT_INSTANCE = "ba5a89cf-5e1b-4745-a42c-bb6b31db48ca"
@@ -74,9 +74,9 @@ async def capture() -> dict:
     rig.federation.snapshot_reply = observation(rig.clock, 1, resource_id="sensor-a", domain_id=A)
     await rig.agent.get_snapshot(None, source_domain=A, request_id=REQUEST_ID)
     rig.federation.calls["mqtt_snapshot_request"] = {
-        "topic": request_topic(B),
+        "topic": snapshot_request(B),
         "payload": {"request_id": REQUEST_ID, "source_domain": A, "capability": "vehicle-count", "schema": "traffic.observation.v1"}}
-    rig.federation.calls["mqtt_snapshot_response_topic"] = {"topic": response_topic(B, REQUEST_ID)}
+    rig.federation.calls["mqtt_snapshot_response_topic"] = {"topic": snapshot_response(B, REQUEST_ID)}
     rig.federation.calls["read_local_request"] = {"resource_id": "sensor-b", "request_id": REQUEST_ID}
     rig.federation.calls["read_local_reply"] = await rig.agent.read_local(rig.federation.calls["read_local_request"])
     return rig.federation.calls
@@ -92,9 +92,9 @@ class ContractFixtureTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual({p.stem for p in DIR.glob("*.json")}, set(actual))
 
     def test_fixtures_are_accepted_by_the_strict_parsers(self):
-        Observation.from_wire(json.loads((DIR / "observation.json").read_text(encoding="utf-8")))
-        self.assertEqual(Assignment.from_wire(
-            json.loads((DIR / "poll_reply.json").read_text(encoding="utf-8"))["assignments"][0]).uid, UID)
+        Observation.model_validate_json((DIR / "observation.json").read_text(encoding="utf-8"))
+        first = json.loads((DIR / "poll_reply.json").read_text(encoding="utf-8"))["assignments"][0]
+        self.assertEqual(Assignment.model_validate_json(json.dumps(first)).uid, UID)
 
     def test_fixtures_contain_no_secrets(self):
         text = " ".join(p.read_text(encoding="utf-8").lower() for p in DIR.glob("*.json"))

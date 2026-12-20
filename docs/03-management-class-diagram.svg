@@ -1,0 +1,198 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2382.8" height="1714.4342424242427" viewBox="0 0 2382.8 1714.4342424242427">
+<g id="graph0" class="graph" transform="scale(1.85) scale(1 1) rotate(0) translate(18 656)">
+<title>G</title>
+<polygon fill="white" stroke="transparent" points="-18,18 -18,-656 1270,-656 1270,18 -18,18" />
+<text text-anchor="middle" x="626" y="-616.4" font-family="DejaVu Sans" font-size="22.00">03  Management classes · Ubuntu control plane</text>
+
+<g id="node1" class="node" transform="scale(0.5405405405405405)">
+<title>controller</title>
+<rect x="468.05" y="-1121.1000000000001" width="301.55" height="231.25" fill="white" stroke="#617588" /><rect x="468.65000000000003" y="-1120.5000000000002" width="300.35" height="25" fill="#dcefe8" /><text x="618.825" y="-1111.1000000000001" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«application»</text><text x="618.825" y="-1099.1000000000001" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">KubernetesController</text><text x="473.05" y="-1038.7150000000001" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">- namespace: str</text><text x="473.05" y="-1021.7150000000001" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">- instanceId: UUID</text><text x="473.05" y="-1004.7150000000001" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ listFlows(): List[Flow]</text><text x="473.05" y="-987.7150000000001" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ ensureFinalizer(flow: Flow): None</text><text x="473.05" y="-970.7150000000001" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ sync(): None</text><text x="473.05" y="-953.7150000000001" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ patchStatus(flow: Flow,</text><text x="473.05" y="-936.7150000000001" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    state: FlowStatus): None</text></g>
+
+<g id="node2" class="node" transform="scale(0.5405405405405405)">
+<title>reconcile</title>
+<rect x="415.32500000000005" y="-765.9000000000001" width="407.0" height="160.95000000000002" fill="white" stroke="#617588" /><rect x="415.92500000000007" y="-765.3000000000001" width="405.8" height="25" fill="#dcefe8" /><text x="618.825" y="-755.9000000000001" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«application»</text><text x="618.825" y="-743.9000000000001" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">FlowReconciler</text><text x="420.32500000000005" y="-693.1650000000001" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ buildSnapshot(flows: List[Flow]): FlowSnapshot</text><text x="420.32500000000005" y="-676.1650000000001" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ compareStatus(current: FlowStatus?,</text><text x="420.32500000000005" y="-659.1650000000001" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    observed: FlowStatus): bool</text><text x="420.32500000000005" y="-642.1650000000001" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ canFinalize(state: FlowStatus): bool</text></g>
+
+<g id="edge1" class="edge">
+<title>controller-&gt;reconcile</title>
+<path fill="none" stroke="#53687a" d="M334.5,-480.77C334.5,-461.43 334.5,-440.33 334.5,-421.88" />
+<polygon fill="#53687a" stroke="#53687a" points="334.5,-414.14 337.88,-421.64 334.5,-417.89 334.5,-421.64 334.5,-421.64 334.5,-421.64 334.5,-417.89 331.13,-421.64 334.5,-414.14 334.5,-414.14" />
+<text text-anchor="middle" x="379.5" y="-448.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">build intent / status</text>
+</g>
+
+<g id="node3" class="node" transform="scale(0.5405405405405405)">
+<title>kport</title>
+<rect x="0.0" y="-754.8000000000001" width="364.45000000000005" height="138.75" fill="white" stroke="#617588" /><rect x="0.6" y="-754.2" width="363.25000000000006" height="25" fill="#fce8c7" /><text x="182.22500000000002" y="-744.8000000000001" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«protocol»</text><text x="182.22500000000002" y="-732.8000000000001" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">KubernetesPort</text><text x="5.0" y="-701.6650000000001" font-size="12.70430107526882" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ list(): List[Flow]</text><text x="5.0" y="-684.6650000000001" font-size="12.70430107526882" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ get(uid: str): Flow?</text><text x="5.0" y="-667.6650000000001" font-size="12.70430107526882" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ patchFinalizer(flow: Flow, add: bool): None</text><text x="5.0" y="-650.6650000000001" font-size="12.70430107526882" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ patchStatus(flow: Flow,</text><text x="5.0" y="-633.6650000000001" font-size="12.70430107526882" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    state: FlowStatus): None</text></g>
+
+<g id="edge2" class="edge">
+<title>controller-&gt;kport</title>
+<path fill="none" stroke="#53687a" d="M252.95,-483.41C220.74,-460.07 184.5,-433.81 155.23,-412.6" />
+<polygon fill="#53687a" stroke="#53687a" points="149.09,-408.16 157.14,-409.82 152.13,-410.36 155.16,-412.56 155.16,-412.56 155.16,-412.56 152.13,-410.36 153.18,-415.29 149.09,-408.16 149.09,-408.16" />
+<text text-anchor="middle" x="226.5" y="-448.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">K8s API</text>
+</g>
+
+<g id="node4" class="node" transform="scale(0.5405405405405405)">
+<title>rpc</title>
+<rect x="873.2" y="-743.7" width="353.35" height="116.55000000000001" fill="white" stroke="#617588" /><rect x="873.8000000000001" y="-743.1" width="352.15000000000003" height="25" fill="#fce8c7" /><text x="1049.875" y="-733.7" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«protocol»</text><text x="1049.875" y="-721.7" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">CoordinatorPort</text><text x="878.2" y="-667.6650000000001" font-size="11.537298387096774" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ sync(snapshot: FlowSnapshot): List[FlowStatus]</text></g>
+
+<g id="edge3" class="edge">
+<title>controller-&gt;rpc</title>
+<path fill="none" stroke="#53687a" d="M416.32,-482.45C450.84,-457.12 489.83,-428.5 519.57,-406.67" />
+<polygon fill="#53687a" stroke="#53687a" points="525.77,-402.12 521.72,-409.28 522.75,-404.34 519.73,-406.56 519.73,-406.56 519.73,-406.56 522.75,-404.34 517.73,-403.84 525.77,-402.12 525.77,-402.12" />
+<text text-anchor="middle" x="491.5" y="-448.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">sync intent</text>
+</g>
+
+<g id="node5" class="node" transform="scale(0.5405405405405405)">
+<title>kube</title>
+<rect x="68.45" y="-1063.75" width="227.55" height="116.55000000000001" fill="white" stroke="#617588" /><rect x="69.05" y="-1063.15" width="226.35000000000002" height="25" fill="#e9e0f5" /><text x="182.22500000000002" y="-1053.75" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«adapter»</text><text x="182.22500000000002" y="-1041.75" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">KubernetesClient</text><text x="73.45" y="-1025.2385" font-size="12.397" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ list(): List[Flow]</text><text x="73.45" y="-1010.4801666666667" font-size="12.397" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ get(uid: str): Flow?</text><text x="73.45" y="-995.7218333333333" font-size="12.397" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ patchFinalizer(flow: Flow,</text><text x="73.45" y="-980.9635" font-size="12.397" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    add: bool): None</text><text x="73.45" y="-966.2051666666666" font-size="12.397" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ patchStatus(flow: Flow,</text><text x="73.45" y="-951.4468333333333" font-size="12.397" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    state: FlowStatus): None</text></g>
+
+<g id="edge4" class="edge">
+<title>kube-&gt;kport</title>
+<path fill="none" stroke="#53687a" stroke-dasharray="5,2" d="M98.5,-511.93C98.5,-485.21 98.5,-446.08 98.5,-415.9" />
+<polygon fill="none" stroke="#53687a" points="101.13,-415.54 98.5,-408.04 95.88,-415.54 101.13,-415.54" />
+<text text-anchor="middle" x="125.5" y="-448.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">implements</text>
+</g>
+
+<g id="node6" class="node" transform="scale(0.5405405405405405)">
+<title>wclient</title>
+<rect x="1038.775" y="-1063.75" width="303.40000000000003" height="116.55000000000001" fill="white" stroke="#617588" /><rect x="1039.375" y="-1063.15" width="302.20000000000005" height="25" fill="#e9e0f5" /><text x="1190.4750000000001" y="-1053.75" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«adapter»</text><text x="1190.4750000000001" y="-1041.75" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">WampCoordinatorClient</text><text x="1043.775" y="-987.715" font-size="9.858870967741936" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ sync(snapshot: FlowSnapshot): List[FlowStatus]</text></g>
+
+<g id="edge5" class="edge">
+<title>wclient-&gt;rpc</title>
+<path fill="none" stroke="#53687a" stroke-dasharray="5,2" d="M629.91,-511.93C617.15,-483.2 598,-440.13 584.29,-409.27" />
+<polygon fill="none" stroke="#53687a" points="586.54,-407.88 581.1,-402.09 581.74,-410.01 586.54,-407.88" />
+<text text-anchor="middle" x="630.5" y="-448.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">implements</text>
+</g>
+
+<g id="node7" class="node" transform="scale(0.5405405405405405)">
+<title>coord</title>
+<rect x="1276.5" y="-778.85" width="353.35" height="186.85000000000002" fill="white" stroke="#617588" /><rect x="1277.1" y="-778.25" width="352.15000000000003" height="25" fill="#dcefe8" /><text x="1453.175" y="-768.85" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«application»</text><text x="1453.175" y="-756.85" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">FederationCoordinator</text><text x="1281.5" y="-740.5860909090909" font-size="10.068914956011731" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">- authenticatedSessions: Map[str, Session]</text><text x="1281.5" y="-726.1451818181819" font-size="10.068914956011731" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ register(domain: str,</text><text x="1281.5" y="-711.7042727272727" font-size="10.068914956011731" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    inventory: Inventory): Registration</text><text x="1281.5" y="-697.2633636363637" font-size="10.068914956011731" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ discover(requester: str,</text><text x="1281.5" y="-682.8224545454545" font-size="10.068914956011731" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    selector: Selector): Inventory</text><text x="1281.5" y="-668.3815454545454" font-size="10.068914956011731" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ snapshot(requester: str, ref: ResourceKey,</text><text x="1281.5" y="-653.9406363636364" font-size="10.068914956011731" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    requestId: UUID): SnapshotReply</text><text x="1281.5" y="-639.4997272727272" font-size="10.068914956011731" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ poll(domain: str,</text><text x="1281.5" y="-625.0588181818182" font-size="10.068914956011731" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    health: HealthReport): PollResponse</text><text x="1281.5" y="-610.617909090909" font-size="10.068914956011731" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ ack(domain: str, ack: Ack): None</text><text x="1281.5" y="-596.177" font-size="10.068914956011731" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ syncIntents(snapshot: FlowSnapshot): List[FlowStatus]</text></g>
+
+<g id="edge6" class="edge">
+<title>wclient-&gt;coord</title>
+<path fill="none" stroke="#53687a" stroke-dasharray="5,2" d="M668.89,-511.93C688.4,-488.43 715.88,-455.33 739.27,-427.17" />
+<polygon fill="#53687a" stroke="#53687a" points="744.19,-421.24 742,-429.17 741.8,-424.13 739.4,-427.01 739.4,-427.01 739.4,-427.01 741.8,-424.13 736.8,-424.86 744.19,-421.24 744.19,-421.24" />
+<text text-anchor="middle" x="772" y="-448.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">WAMP across process</text>
+</g>
+
+<g id="node8" class="node" transform="scale(0.5405405405405405)">
+<title>registry</title>
+<rect x="1593.775" y="-481.0" width="336.7" height="209.05" fill="white" stroke="#617588" /><rect x="1594.375" y="-480.4" width="335.5" height="25" fill="#dcefe8" /><text x="1762.125" y="-471.0" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«service»</text><text x="1762.125" y="-459.0" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">ResourceRegistry</text><text x="1598.775" y="-418.21500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">- observedHealth: Map[str, HealthReport]</text><text x="1598.775" y="-401.21500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">- sessions: Map[str, Session]</text><text x="1598.775" y="-384.21500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ register(domain: str,</text><text x="1598.775" y="-367.21500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    inventory: Inventory): Registration</text><text x="1598.775" y="-350.21500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ heartbeat(domain: str,</text><text x="1598.775" y="-333.21500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    health: HealthReport): None</text><text x="1598.775" y="-316.21500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ discover(requester: str,</text><text x="1598.775" y="-299.21500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    selector: Selector): Inventory</text></g>
+
+<g id="edge7" class="edge">
+<title>coord-&gt;registry</title>
+<path fill="none" stroke="#53687a" d="M836.19,-319.81C850.13,-306.14 861.5,-295 861.5,-295 861.5,-295 874.69,-281.88 891.04,-265.63" />
+<polygon fill="#53687a" stroke="#53687a" points="896.68,-260.01 893.74,-267.69 894.02,-262.65 891.37,-265.3 891.37,-265.3 891.37,-265.3 894.02,-262.65 888.99,-262.91 896.68,-260.01 896.68,-260.01" />
+<text text-anchor="middle" x="923.5" y="-287.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">registration / discovery</text>
+</g>
+
+<g id="node9" class="node" transform="scale(0.5405405405405405)">
+<title>pol</title>
+<rect x="323.75" y="-469.90000000000003" width="464.35" height="186.85000000000002" fill="white" stroke="#617588" /><rect x="324.35" y="-469.3" width="463.15000000000003" height="25" fill="#dcefe8" /><text x="555.925" y="-459.90000000000003" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«domain service»</text><text x="555.925" y="-447.90000000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">PolicyEvaluator</text><text x="328.75" y="-392.71500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">- approvedAllowlist: Set[Permission]</text><text x="328.75" y="-375.71500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ canRead(producer: str, consumer: str,</text><text x="328.75" y="-358.71500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    resource: ResourceDescriptor): bool</text><text x="328.75" y="-341.71500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ canBind(source: ResourceKey, target: str,</text><text x="328.75" y="-324.71500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    slot: str): bool</text></g>
+
+<g id="edge8" class="edge">
+<title>coord-&gt;pol</title>
+<path fill="none" stroke="#53687a" d="M689.87,-326.07C681.72,-322.37 676.5,-320 676.5,-320 676.5,-320 439.5,-260 439.5,-260 439.5,-260 436.66,-258.87 431.8,-256.93" />
+<polygon fill="#53687a" stroke="#53687a" points="424.62,-254.06 432.84,-253.71 428.11,-255.45 431.59,-256.84 431.59,-256.84 431.59,-256.84 428.11,-255.45 430.34,-259.98 424.62,-254.06 424.62,-254.06" />
+<text text-anchor="middle" x="602.5" y="-287.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">authorization</text>
+</g>
+
+<g id="node10" class="node" transform="scale(0.5405405405405405)">
+<title>assign</title>
+<rect x="838.975" y="-481.0" width="370.0" height="209.05" fill="white" stroke="#617588" /><rect x="839.575" y="-480.4" width="368.8" height="25" fill="#dcefe8" /><text x="1023.975" y="-471.0" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«application»</text><text x="1023.975" y="-459.0" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">AssignmentManager</text><text x="843.975" y="-401.21500000000003" font-size="10.557184750733139" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">- effectiveRoutes: Map[str, RouteBinding]</text><text x="843.975" y="-384.21500000000003" font-size="10.557184750733139" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">- leaseBounds: LeaseBounds</text><text x="843.975" y="-367.21500000000003" font-size="10.557184750733139" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ syncIntents(snapshot: FlowSnapshot): List[FlowStatus]</text><text x="843.975" y="-350.21500000000003" font-size="10.557184750733139" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ poll(domain: str): PollResponse</text><text x="843.975" y="-333.21500000000003" font-size="10.557184750733139" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ ack(domain: str, ack: Ack): None</text><text x="843.975" y="-316.21500000000003" font-size="10.557184750733139" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ sweep(now: float): None</text></g>
+
+<g id="edge9" class="edge">
+<title>coord-&gt;assign</title>
+<path fill="none" stroke="#53687a" d="M767.29,-319.86C760.54,-301.46 754.5,-285 754.5,-285 754.5,-285 666.5,-260 666.5,-260 666.5,-260 664.23,-258.89 660.33,-256.97" />
+<polygon fill="#53687a" stroke="#53687a" points="653.54,-253.63 661.76,-253.91 656.9,-255.29 660.27,-256.94 660.27,-256.94 660.27,-256.94 656.9,-255.29 658.78,-259.97 653.54,-253.63 653.54,-253.63" />
+<text text-anchor="middle" x="793.5" y="-287.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">effective routes</text>
+</g>
+
+<g id="node13" class="node" transform="scale(0.5405405405405405)">
+<title>store</title>
+<rect x="1236.7250000000001" y="-160.95000000000002" width="329.3" height="160.95000000000002" fill="white" stroke="#617588" /><rect x="1237.325" y="-160.35000000000002" width="328.1" height="25" fill="#fce8c7" /><text x="1401.3750000000002" y="-150.95000000000002" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«repository port»</text><text x="1401.3750000000002" y="-138.95000000000002" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">CoordinatorStore</text><text x="1241.7250000000001" y="-96.715" font-size="11.195652173913045" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ loadRegistry(): List[Registration]</text><text x="1241.7250000000001" y="-79.715" font-size="11.195652173913045" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ loadFlows(): List[StoredFlow]</text><text x="1241.7250000000001" y="-62.715" font-size="11.195652173913045" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ saveRegistration(record: Registration): None</text><text x="1241.7250000000001" y="-45.715" font-size="11.195652173913045" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ commitRouteAndAcks(flow: StoredFlow,</text><text x="1241.7250000000001" y="-28.715000000000003" font-size="11.195652173913045" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    acks: List[Ack]): None</text></g>
+
+<g id="edge14" class="edge">
+<title>registry-&gt;store</title>
+<path fill="none" stroke="#53687a" d="M883.75,-146.8C861.6,-128.85 837.28,-109.14 815.94,-91.85" />
+<polygon fill="#53687a" stroke="#53687a" points="810.01,-87.04 817.96,-89.14 812.92,-89.4 815.83,-91.76 815.83,-91.76 815.83,-91.76 812.92,-89.4 813.71,-94.39 810.01,-87.04 810.01,-87.04" />
+<text text-anchor="middle" x="887.5" y="-114.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">persist inventory</text>
+</g>
+
+<g id="node15" class="node" transform="scale(0.5405405405405405)">
+<title>ext</title>
+<rect x="1861.1000000000001" y="-149.85" width="279.35" height="138.75" fill="white" stroke="#617588" /><rect x="1861.7" y="-149.25" width="278.15000000000003" height="25" fill="#fce8c7" /><text x="2000.775" y="-139.85" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«integration port»</text><text x="2000.775" y="-127.85" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">ExternalResourcePort</text><text x="1866.1000000000001" y="-71.21499999999999" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ getNode(externalId: str): Node?</text><text x="1866.1000000000001" y="-54.21499999999999" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ listNodes(): List[Node]</text></g>
+
+<g id="edge17" class="edge">
+<title>registry-&gt;ext</title>
+<path fill="none" stroke="#53687a" stroke-dasharray="5,2" d="M971.51,-146.99C977.93,-128.26 983.5,-112 983.5,-112 983.5,-112 1001.64,-99.51 1022.3,-85.27" />
+<polygon fill="#53687a" stroke="#53687a" points="1028.48,-81.02 1024.22,-88.05 1025.4,-83.14 1022.31,-85.27 1022.31,-85.27 1022.31,-85.27 1025.4,-83.14 1020.39,-82.49 1028.48,-81.02 1028.48,-81.02" />
+<text text-anchor="middle" x="1047" y="-114.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">verified board identity</text>
+</g>
+
+<g id="edge10" class="edge">
+<title>assign-&gt;registry</title>
+<path fill="none" stroke="#53687a" d="M645.77,-260.03C665.22,-271.95 680,-281 680,-281 680,-281 753,-281 753,-281 753,-281 847.5,-260 847.5,-260 847.5,-260 850.05,-258.63 854.35,-256.31" />
+<polygon fill="#53687a" stroke="#53687a" points="861.23,-252.61 856.22,-259.14 857.92,-254.39 854.62,-256.17 854.62,-256.17 854.62,-256.17 857.92,-254.39 853.02,-253.2 861.23,-252.61 861.23,-252.61" />
+<text text-anchor="middle" x="716.5" y="-287.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">observed health</text>
+</g>
+
+<g id="node11" class="node" transform="scale(0.5405405405405405)">
+<title>resolve</title>
+<rect x="455.1" y="-160.95000000000002" width="342.25" height="160.95000000000002" fill="white" stroke="#617588" /><rect x="455.70000000000005" y="-160.35000000000002" width="341.05" height="25" fill="#dcefe8" /><text x="626.225" y="-150.95000000000002" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«domain service»</text><text x="626.225" y="-138.95000000000002" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">BindingResolver</text><text x="460.1" y="-88.215" font-size="9.082832148715145" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ resolve(selector: Selector,</text><text x="460.1" y="-71.215" font-size="9.082832148715145" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    resources: Inventory): Inventory</text><text x="460.1" y="-54.215" font-size="9.082832148715145" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ chooseEligibleSource(candidates: Inventory): ResourceKey?</text><text x="460.1" y="-37.215" font-size="9.082832148715145" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ checkSlotConflict(target: TargetRef): bool</text></g>
+
+<g id="edge11" class="edge">
+<title>assign-&gt;resolve</title>
+<path fill="none" stroke="#53687a" d="M477.7,-146.8C453.17,-128.77 426.23,-108.97 402.63,-91.63" />
+<polygon fill="#53687a" stroke="#53687a" points="396.39,-87.04 404.43,-88.77 399.41,-89.26 402.43,-91.48 402.43,-91.48 402.43,-91.48 399.41,-89.26 400.44,-94.2 396.39,-87.04 396.39,-87.04" />
+<text text-anchor="middle" x="474" y="-114.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">binding choice</text>
+</g>
+
+<g id="node12" class="node" transform="scale(0.5405405405405405)">
+<title>life</title>
+<rect x="868.575" y="-149.85" width="310.8" height="138.75" fill="white" stroke="#617588" /><rect x="869.1750000000001" y="-149.25" width="309.6" height="25" fill="#dcefe8" /><text x="1023.975" y="-139.85" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«domain logic»</text><text x="1023.975" y="-127.85" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">FlowLifecycle</text><text x="873.575" y="-88.21499999999999" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ transition(state: FlowState,</text><text x="873.575" y="-71.21499999999999" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    event: FlowEvent): FlowState</text><text x="873.575" y="-54.21499999999999" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ nextAction(state: FlowState,</text><text x="873.575" y="-37.21499999999999" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    health: HealthReport): FlowAction</text></g>
+
+<g id="edge12" class="edge">
+<title>assign-&gt;life</title>
+<path fill="none" stroke="#53687a" d="M553.5,-146.8C553.5,-127.83 553.5,-106.89 553.5,-88.93" />
+<polygon fill="#53687a" stroke="#53687a" points="553.5,-81.42 556.88,-88.92 553.5,-85.17 553.5,-88.92 553.5,-88.92 553.5,-88.92 553.5,-85.17 550.13,-88.92 553.5,-81.42 553.5,-81.42" />
+<text text-anchor="middle" x="572" y="-114.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">lifecycle</text>
+</g>
+
+<g id="edge15" class="edge">
+<title>assign-&gt;store</title>
+<path fill="none" stroke="#53687a" d="M622.81,-146.99C646.2,-128.26 666.5,-112 666.5,-112 666.5,-112 678.54,-103.07 693.87,-91.7" />
+<polygon fill="#53687a" stroke="#53687a" points="700.13,-87.06 696.11,-94.24 697.11,-89.29 694.1,-91.53 694.1,-91.53 694.1,-91.53 697.11,-89.29 692.09,-88.81 700.13,-87.06 700.13,-87.06" />
+<text text-anchor="middle" x="709" y="-114.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">atomic route / ACK</text>
+</g>
+
+<g id="edge13" class="edge">
+<title>resolve-&gt;pol</title>
+<path fill="none" stroke="#53687a" d="M328.22,-87.22C323.92,-105.13 318.85,-126.2 314.23,-145.41" />
+<polygon fill="#53687a" stroke="#53687a" points="312.42,-152.94 310.89,-144.86 313.3,-149.3 314.17,-145.65 314.17,-145.65 314.17,-145.65 313.3,-149.3 317.45,-146.44 312.42,-152.94 312.42,-152.94" />
+<text text-anchor="middle" x="351" y="-114.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">policy check</text>
+</g>
+
+<g id="node14" class="node" transform="scale(0.5405405405405405)">
+<title>sqlite</title>
+<rect x="1258.925" y="-458.8" width="284.90000000000003" height="164.65" fill="white" stroke="#617588" /><rect x="1259.5249999999999" y="-458.2" width="283.70000000000005" height="25" fill="#e9e0f5" /><text x="1401.375" y="-448.8" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«adapter»</text><text x="1401.375" y="-436.8" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">SQLiteStore</text><text x="1263.925" y="-409.71500000000003" font-size="9.638849929873773" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">- connection: Connection</text><text x="1263.925" y="-392.71500000000003" font-size="9.638849929873773" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">- transaction: Transaction?</text><text x="1263.925" y="-375.71500000000003" font-size="9.638849929873773" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ loadRegistry(): List[Registration]</text><text x="1263.925" y="-358.71500000000003" font-size="9.638849929873773" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ loadFlows(): List[StoredFlow]</text><text x="1263.925" y="-341.71500000000003" font-size="9.638849929873773" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ saveRegistration(record: Registration): None</text><text x="1263.925" y="-324.71500000000003" font-size="9.638849929873773" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ commitRouteAndAcks(flow: StoredFlow,</text><text x="1263.925" y="-307.71500000000003" font-size="9.638849929873773" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#18344b" text-anchor="start" font-weight="normal">    acks: List[Ack]): None</text></g>
+
+<g id="edge16" class="edge">
+<title>sqlite-&gt;store</title>
+<path fill="none" stroke="#53687a" stroke-dasharray="5,2" d="M757.5,-158.91C757.5,-139.06 757.5,-115.46 757.5,-94.86" />
+<polygon fill="none" stroke="#53687a" points="760.13,-94.63 757.5,-87.13 754.88,-94.63 760.13,-94.63" />
+<text text-anchor="middle" x="784.5" y="-114.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">implements</text>
+</g>
+
+<g id="node16" class="node" transform="scale(0.5405405405405405)">
+<title>s4t</title>
+<rect x="1981.3500000000001" y="-434.75" width="334.85" height="116.55000000000001" fill="white" stroke="#617588" /><rect x="1981.95" y="-434.15" width="333.65000000000003" height="25" fill="#e9e0f5" /><text x="2148.775" y="-424.75" font-size="10" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">«board adapter»</text><text x="2148.775" y="-412.75" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="bold">Stack4ThingsAdapter</text><text x="1986.3500000000001" y="-367.21500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ getNode(externalId: str): Node?</text><text x="1986.3500000000001" y="-350.21500000000003" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#075e61" text-anchor="start" font-weight="normal">+ listNodes(): List[Node]</text></g>
+
+<g id="edge18" class="edge">
+<title>s4t-&gt;ext</title>
+<path fill="none" stroke="#53687a" stroke-dasharray="5,2" d="M1145.89,-171.66C1133.82,-147.84 1116.97,-114.56 1103.54,-88.02" />
+<polygon fill="none" stroke="#53687a" points="1105.75,-86.59 1100.02,-81.08 1101.07,-88.96 1105.75,-86.59" />
+<text text-anchor="middle" x="1143.5" y="-114.8" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">implements</text>
+</g>
+</g>
+<g transform="translate(0 1246.9) scale(1.8051515151515154)" id="integration"><rect x="0" y="0" width="1320.0" height="259" fill="#ebf3f6" rx="9" /><text x="22" y="37" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="bold">Integrated management · two lifecycles joined by BoardVerifier</text><rect x="22.0" y="56" width="401.3333333333333" height="181" fill="white" rx="9" /><text x="37.0" y="89" fill="#096659" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold">01   Infrastructure</text><text x="37.0" y="122" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Kubernetes → Crossplane provider</text><text x="37.0" y="151" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">IoTronic ↔ Lightning-Rod</text><text x="37.0" y="180" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Read observed external identity.</text><text x="429.3333333333333" y="150" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="bold">→</text><rect x="459.3333333333333" y="56" width="401.3333333333333" height="181" fill="white" rx="9" /><text x="474.3333333333333" y="89" fill="#096659" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold">02   BoardVerifier</text><text x="474.3333333333333" y="122" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">verify(mapping): BoardEvidence</text><text x="474.3333333333333" y="151" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Join registry key to scoped board ID.</text><text x="474.3333333333333" y="180" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Reject stale or mismatched proof.</text><text x="866.6666666666666" y="150" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="bold">→</text><rect x="896.6666666666666" y="56" width="401.3333333333333" height="181" fill="white" rx="9" /><text x="911.6666666666666" y="89" fill="#096659" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold">03   AssignmentManager</text><text x="911.6666666666666" y="122" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Check policy and verified eligibility.</text><text x="911.6666666666666" y="151" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Install A → B, then observe B → A.</text><text x="911.6666666666666" y="180" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Stop renewal on loss of evidence.</text></g></svg>

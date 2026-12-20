@@ -1,9 +1,65 @@
+# Python-generated files
 __pycache__/
-*.pyc
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
 .venv/
+
+# Test and tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local configuration and secrets (keep reviewed examples)
+configs/*.yaml
+!configs/*.example.yaml
+.env
+.env.*
+*.key
+*.p12
+*.pfx
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+!kubeconfig.example*
+
+# Local runtime state and logs
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+logs/
+*.log
+
+# Mosquitto: keep reviewed *.example / *.acl; never commit password files
+# or a local broker config with real paths
+configs/mosquitto/*.passwd
+configs/mosquitto/*.conf
+!configs/mosquitto/*.conf.example
+!configs/mosquitto/*.example.conf
+
+# Agent tooling kept local (AGENTS.md, AGENT-START.md and .claude/skills are tracked)
+.opencode/
+CLAUDE.md
+
+# Local virtual-environment backups
+.venv-py314.bak/
+
+# Windows B local-only files
 .local/
 *.local.yaml
 configs/mosquitto/passwords
 configs/mosquitto/*.local.*
-.pytest_cache/
 .claude/settings.local.json

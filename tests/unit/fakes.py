@@ -11,11 +11,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from sdio_federated_iot.domain.agent import AgentConfig, DomainAgent  # noqa: E402
-from sdio_federated_iot.domain.forwarder import SourceForwarder, ingress_topic, observation_topic  # noqa: E402
+from sdio_federated_iot.common.topics import local_observation as observation_topic  # noqa: E402
+from sdio_federated_iot.common.topics import peer_ingress as ingress_topic  # noqa: E402
+from sdio_federated_iot.domain.forwarder import SourceForwarder  # noqa: E402
 from sdio_federated_iot.domain.mqtt_client import Message, MqttError  # noqa: E402
 
 A, B = "intersection-a", "intersection-b"
 UID = "a3c95c21-6ea4-4fa2-b38c-142b78132968"
+
+
+def session(n: int) -> str:
+    return f"00000000-0000-4000-8000-{n:012d}"
 BOOT = "b7f4a8cc-1b4e-4d7e-923b-7ca31b63bdce"
 SOURCE_TOPIC = observation_topic(B, "sensor-b")
 
@@ -91,7 +97,7 @@ class FakeFederation:
 
     async def register(self, request):
         self.sessions += 1
-        return {"session_id": f"s{self.sessions}", "poll_interval_seconds": 1}
+        return {"session_id": session(self.sessions), "poll_interval_seconds": 1}
 
     async def poll(self, request):
         self.polls += 1
@@ -161,7 +167,8 @@ class Rig:
         self.federation = FakeFederation()
         self.peer_fails = False
         self.peer_gate: asyncio.Event | None = None
-        resources = [{"id": "sensor-b", "kind": "sensor", "export": True}]
+        resources = [{"id": "sensor-b", "kind": "sensor", "capability": "vehicle-count",
+                      "schema": "traffic.observation.v1", "export": True}]
         self.agent: DomainAgent | None = None
         self.forwarder = SourceForwarder(
             B,

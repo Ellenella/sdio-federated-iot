@@ -1,0 +1,9 @@
+{
+  "payload": {
+    "capability": "vehicle-count",
+    "request_id": "5d0c3f6e-8f6e-4d1c-9a55-2f2f6f3f9d10",
+    "schema": "traffic.observation.v1",
+    "source_domain": "intersection-a"
+  },
+  "topic": "domains/intersection-b/requests/snapshot"
+}

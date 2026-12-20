@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+.local/
+*.local.yaml
+configs/mosquitto/passwords
+configs/mosquitto/*.local.*
+.claude/
+AGENTS.md
+CLAUDE.md
+.pytest_cache/
+scripts/check_skills.py
+tests/test_skills.py

@@ -1,0 +1,40 @@
+# Windows B / intersection-b example. Copy to a Git-ignored local file.
+# "*_ref" values are NAMES of environment variables read at startup, never secrets.
+# Passwords/secrets go in those variables; LAB_CA_PATH holds the CA file path.
+# MQTT usernames are agent-b, requester-b and the peer "identity".
+domain_id: intersection-b
+sensor_id: sensor-b
+controller_id: controller-b
+light_id: light-b
+remote_input_id: controller-b-remote-input
+remote_slot: upstream-traffic
+mqtt:
+  local_host: 127.0.0.1
+  local_port: 1883
+  agent_credential_ref: LOCAL_MQTT_AGENT_B        # reads local observation and snapshot requests
+  requester_credential_ref: LOCAL_MQTT_REQUESTER_B
+peers:                                            # trusted allowlist, keyed by target domain
+  intersection-a:
+    host: intersection-a.lab                      # must match Broker A's certificate SAN (A is 10.99.201.82 today)
+    port: 8883
+    identity: peer-b
+    credential_ref: PEER_MQTT_PEER_B
+    ca_ref: LAB_CA_PATH
+wamp:
+  url: wss://sdio-mgmt.lab:8443/ws                # proposed; host/port not yet confirmed by Ubuntu owner
+  realm: sdio
+  authid: intersection-b
+  secret_ref: WAMP_SECRET_B
+  ca_ref: LAB_CA_PATH
+sensor:
+  interval_seconds: 1
+  profile: [25, 25, 30, 30, 10, 10]
+  max_vehicle_count: 100
+  export: true
+controller:
+  remote_timeout_seconds: 5
+  base_green_seconds: 10
+  min_green_seconds: 5
+  max_green_seconds: 20
+  yellow_seconds: 3
+  red_seconds: 10

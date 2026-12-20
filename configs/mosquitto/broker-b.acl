@@ -1,0 +1,26 @@
+# Default deny: anything not listed is refused.
+user sensor-b
+topic write domains/intersection-b/resources/sensor-b/observations
+
+user controller-b
+topic read domains/intersection-b/resources/sensor-b/observations
+topic read domains/intersection-b/controllers/controller-b/inputs/upstream-traffic
+topic read domains/intersection-b/controllers/controller-b/inputs/upstream-traffic/status
+topic read domains/intersection-b/actuators/light-b/state
+topic write domains/intersection-b/actuators/light-b/commands
+
+user light-b
+topic read domains/intersection-b/actuators/light-b/commands
+topic write domains/intersection-b/actuators/light-b/state
+
+user agent-b
+topic read domains/intersection-b/resources/sensor-b/observations
+topic read domains/intersection-b/federation/ingress/intersection-a/#
+topic read domains/intersection-b/requests/snapshot
+topic write domains/intersection-b/controllers/controller-b/inputs/upstream-traffic
+topic write domains/intersection-b/controllers/controller-b/inputs/upstream-traffic/status
+topic write domains/intersection-b/responses/snapshot/#
+
+user requester-b
+topic read domains/intersection-b/responses/snapshot/#
+topic write domains/intersection-b/requests/snapshot

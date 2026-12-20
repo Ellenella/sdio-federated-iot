@@ -15,7 +15,7 @@ from federation.contracts import RunProfile
 from federation.coordinator import Coordinator
 from federation.errors import BoardIneligibleError, StoreConflictError
 from integrations.stack4things.adapter import ReadOnlyBoardAdapter
-from tests.isolated.helpers import B, Harness, agent_session, intent, integrated_boards
+from tests.isolated.helpers import B, Harness, intent, integrated_boards
 
 pytestmark = pytest.mark.isolated
 

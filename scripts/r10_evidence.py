@@ -154,7 +154,7 @@ def record(name: str, kind: str, expected: str, checks: dict[str, bool], observe
     passed = bool(checks) and all(checks.values())
     RESULTS.append({"test": name, "kind": kind, "expected": expected, "result": "pass" if passed else "FAIL",
                     "checks": checks, "observed": observed})
-    log(f"== {name}: {'PASS' if passed else 'FAIL'} {'' if passed else [k for k, v in checks.items() if not v]}")
+    log(f"== {name}: PASS" if passed else f"== {name}: FAIL {[k for k, v in checks.items() if not v]}")
     write_results(complete=False)
 
 
@@ -420,7 +420,7 @@ def main() -> int:
             log("rogue Device deleted (board removed by deletionPolicy Delete)")
         RESULTS.append({"test": "Ubuntu/WSL restart (linger)", "kind": "not executed",
                         "expected": "units start at boot", "result": "not-run",
-                        "observed": {"reason": "needs `wsl --shutdown` on Windows (out of scope) or sudo"}})
+                        "observed": {"reason": "run scripts/r10_linger_evidence.py after `wsl --shutdown` + restart"}})
         write_results(complete=finished)
         log("summary: " + ", ".join(f"{r['test']}={r['result']}" for r in RESULTS))
     return 0 if all(r["result"] in ("pass", "not-run") for r in RESULTS) else 1

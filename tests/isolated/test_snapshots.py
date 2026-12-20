@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import pytest
 
-from federation.contracts import RunProfile, SnapshotRequest
+from federation.contracts import SnapshotRequest
 from federation.errors import AuthorizationError, SnapshotDeniedError
 from federation.snapshots import SnapshotService, StaticLocalReader
-from tests.isolated.helpers import A, B, integrated_boards, intent
+from tests.isolated.helpers import A, B, integrated_boards
 
 pytestmark = pytest.mark.isolated
 

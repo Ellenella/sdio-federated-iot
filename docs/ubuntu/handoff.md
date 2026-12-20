@@ -7,8 +7,8 @@ Environment:   Ubuntu 22.04.5 on WSL2, mirrored networking, ON Windows A (not a 
                Verified access: this WSL instance only. Nothing was run on native Windows A or on B.
 Git:           branch ubuntu-management, local commits only (no push).
 Contract:      provisional-ubuntu-v1 (NOT approved; needs sdio-contract-review with A and B).
-Profile:       integrated in use (Phase 3 done; R10 local run 20261220T160002Z: 9 pass, 1 not-run).
-Stack state:   2026-12-20 17:05: linger enabled for ellen (root linger off); SDIO units RUNNING via
+Profile:       integrated in use (Phase 3 done; R10 local: 10/10 pass, runs 20261220T160002Z + 20261220T161524Z-linger).
+Stack state:   2026-12-20 17:15: survived a real `wsl --shutdown` (linger on, no login needed); SDIO units RUNNING via
                systemd --user. S4T backend + provider RUNNING in K3s.
 ```
 
@@ -23,7 +23,7 @@ Stack state:   2026-12-20 17:05: linger enabled for ellen (root linger off); SDI
 | M4 | Lab deployment: real CA/tickets, LAN listener, launcher | **done, running** | WSL-local probes only |
 | M5 | Windows A/B connection (firewall, hosts, real agents) | **not started**: needs the Windows owners (§4, §5) | — |
 | M6 | E1–E4 integration experiments | not started (needs M5) | — |
-| M7 | R09/R10 provider + joined lifecycle | **R09 done**; **R10 done locally** (2026-12-20, `docs/report/evidence/r10/README.md`: 9 pass; the linger/WSL-restart test is not-run) | integrated, local K3s, reference agents |
+| M7 | R09/R10 provider + joined lifecycle | **R09 done**; **R10 done locally** (2026-12-20, `docs/report/evidence/r10/README.md`: T1–T9 pass; T10 WSL restart (linger) pass in run `20261220T161524Z-linger`) | integrated, local K3s, reference agents |
 
 ## 2. What changed today
 
@@ -105,11 +105,11 @@ If A's address changes: `scripts/sdio_mgmt.sh stop && scripts/sdio_mgmt.sh rende
 
 Given on 2026-12-17 and used: venv install, loopback test router, CRD/RBAC/example apply, deletion of the old config.json, lab CA + tickets, Crossbar on LAN IP:8443. **Mosquitto disable: approved, but it needs your sudo password (step 1).**
 
-Still needed: Hyper-V firewall change (Windows A owner), any provider/Crossplane install (P2–P5 in `provider-proposal.md`), git commit/push, systemd units for auto-start (the stack does not survive a WSL restart today).
+Still needed: Hyper-V firewall change (Windows A owner), git push. (Auto-start via systemd user units + linger is done and verified across a WSL restart.)
 
 ## 8. Known limitations
 
 - The WSS listener on the LAN address is live **before** the Hyper-V firewall scoping. Ticket auth + TLS protect it, but anyone on the hotspot can reach the TLS port, and K3s/Traefik remain exposed as before.
-- No auto-start: after a WSL or Windows reboot, run `scripts/sdio_mgmt.sh start`.
+- After a WSL or Windows reboot the stack starts by itself (about 100 s). The coordinator fails closed and is restarted by systemd until IoTronic/Keystone answers (16 restarts on 2026-12-20). The reference agents do not auto-start: they are test tools, not part of the stack.
 - The ROS `PYTHONPATH` in this shell breaks the venv, so the launcher and test commands clear it.
 - Spec docs (`AGENTS.md`, `docs/implementation-*.md`) are still missing from the repo.

@@ -12,6 +12,8 @@ import inspect
 from dataclasses import dataclass
 from typing import Any, Awaitable, Callable, Protocol, Union
 
+from ..common.errors import UnavailableError
+
 MAX_PAYLOAD_BYTES = 8 * 1024
 
 
@@ -258,3 +260,43 @@ class PahoMqttClient:
                         await result
                 except Exception:  # one bad message must not stop delivery
                     self.handler_errors += 1
+
+
+class LocalBus:
+    """Windows A's ``common.bus.MessageBus`` over one PahoMqttClient."""
+
+    def __init__(self, client: MessagingPort, *, expiry_seconds: int = 5) -> None:
+        self._client = client
+        self._expiry = expiry_seconds
+        self._handlers: dict[str, list[Handler]] = {}
+
+    def publish(self, topic: str, payload: bytes, *, qos: int = 1, retain: bool = False) -> None:
+        if retain or qos != 1:
+            raise ValueError("this adapter publishes QoS 1, never retained")
+        if not self._client.publish(topic, bytes(payload), self._expiry):
+            raise UnavailableError("local broker not connected or publish refused")
+
+    async def subscribe(self, topic: str, handler: Callable[[str, bytes], None], *, qos: int = 1) -> None:
+        def deliver(message: Message) -> None:
+            handler(message.topic, message.payload)
+
+        try:
+            await self._client.subscribe(topic, deliver)
+        except MqttError as exc:
+            raise UnavailableError(f"subscribe failed: {exc}") from exc
+        self._handlers.setdefault(topic, []).append(deliver)
+
+    async def unsubscribe(self, topic: str) -> None:
+        for deliver in self._handlers.pop(topic, []):
+            await self._client.unsubscribe(topic, deliver)
+
+    async def close(self) -> None:
+        await self._client.close()
+
+
+async def connect_local_bus(*, host: str, port: int, client_id: str, username: str, password: str) -> LocalBus:
+    """The seam Windows A's ``domain/process.py`` calls; returns after CONNACK."""
+
+    client = PahoMqttClient(MqttSettings(host, port, client_id, username=username, password=password))
+    await client.connect()
+    return LocalBus(client)

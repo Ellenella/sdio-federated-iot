@@ -1,11 +1,10 @@
 """ISOLATED/MOCK fault tests (M5 groundwork) and same-code-for-domain-A checks."""
 
 import asyncio
-import tempfile
 import unittest
 from pathlib import Path
 
-from .fakes import A, B, BOOT, UID, Rig, FakeBus, FakeClock, FakeFederation, assignment, observation
+from .fakes import A, B, BOOT, UID, Rig, FakeBus, FakeClock, FakeFederation, assignment, observation, session
 
 from sdio_federated_iot.domain import runtime  # noqa: E402
 from sdio_federated_iot.domain.agent import AgentConfig, DomainAgent  # noqa: E402
@@ -28,7 +27,7 @@ class SensorFaultTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(health["fresh"])
         self.assertEqual(health["last_sample_age_ms"], 6000)
         with self.assertRaises(FederationError) as caught:
-            await rig.agent.read_local({"resource_id": "sensor-b", "request_id": "r"})
+            await rig.agent.read_local({"resource_id": "sensor-b", "request_id": "5d0c3f6e-8f6e-4d1c-9a55-2f2f6f3f9d10"})
         self.assertEqual(caught.exception.code, "sdio.error.unavailable")
         self.assertEqual(rig.agent.report_health()["route_health"][0]["uid"], UID)  # route itself is unaffected
 
@@ -71,14 +70,14 @@ class SensorFaultTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rig.forwarder.dropped.get("export_denied"), 1)
         self.assertFalse(rig.agent.report_health()["sensor_health"][0]["export"])
         with self.assertRaises(FederationError):
-            await rig.agent.read_local({"resource_id": "sensor-b", "request_id": "r"})
+            await rig.agent.read_local({"resource_id": "sensor-b", "request_id": "5d0c3f6e-8f6e-4d1c-9a55-2f2f6f3f9d10"})
 
 
 class SessionFaultTest(unittest.IsolatedAsyncioTestCase):
     async def test_poll_reply_for_another_session_changes_nothing(self):
         rig = Rig()
         await rig.ready(assignment())
-        await rig.agent.apply_assignments({"session_id": "someone-else", "assignments": []}, poll_started=rig.clock.t)
+        await rig.agent.apply_assignments({"session_id": session(99), "assignments": []}, poll_started=rig.clock.t)
         self.assertTrue(rig.forwarder.has_route(UID, 1))
 
     async def test_wrong_session_ack_rejection_forces_reregistration(self):
@@ -88,7 +87,7 @@ class SessionFaultTest(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(rig.agent.session_id)
         rig.federation.ack_error = None
         await rig.agent.register()
-        self.assertEqual(rig.agent.session_id, "s2")
+        self.assertEqual(rig.agent.session_id, session(2))
         self.assertFalse(rig.forwarder.has_route(UID, 1))  # new session: old route and ACKs are gone
         self.assertEqual(rig.federation.acks, [])
 
@@ -110,23 +109,9 @@ YAML_A = None
 class SameCodeForDomainATest(unittest.IsolatedAsyncioTestCase):
     """The agent class is not forked: only configuration differs between A and B."""
 
-    def a_config(self):
-        try:
-            import yaml  # noqa: F401
-        except ImportError:
-            self.skipTest("pyyaml not installed")
-        text = (Path(__file__).resolve().parents[2] / "configs/domain-b.example.yaml").read_text(encoding="utf-8")
-        for old, new in (("intersection-b", "intersection-a"), ("sensor-b", "sensor-a"), ("controller-b", "controller-a"),
-                         ("light-b", "light-a"), ("export: true", "export: false")):
-            text = text.replace(old, new)
-        with tempfile.TemporaryDirectory() as d:
-            path = Path(d, "a.yaml")
-            path.write_text(text, encoding="utf-8")
-            return runtime.load_config(str(path))
-
     async def test_domain_a_config_builds_the_same_agent_without_export(self):
-        cfg = self.a_config()
-        self.assertEqual(cfg["domain_id"], "intersection-a")
+        cfg = runtime.load_config(str(Path(__file__).resolve().parents[2] / "configs/domain-a.example.yaml"))
+        self.assertEqual(cfg.domain_id, "intersection-a")
         inv = runtime.inventory(cfg)
         self.assertEqual([(r["id"], r["export"]) for r in inv], [("sensor-a", False), ("controller-a-remote-input", False)])
         clock, local, federation = FakeClock(), FakeBus(), FakeFederation()
@@ -139,7 +124,7 @@ class SameCodeForDomainATest(unittest.IsolatedAsyncioTestCase):
         await agent.register()
         self.assertFalse(agent.export_allowed("sensor-a"))
         with self.assertRaises(FederationError):
-            await agent.read_local({"resource_id": "sensor-a", "request_id": "r"})
+            await agent.read_local({"resource_id": "sensor-a", "request_id": "5d0c3f6e-8f6e-4d1c-9a55-2f2f6f3f9d10"})
         # A source assignment that names domain B must not be installed on domain A, and a source grant
         # for A's non-exported sensor must be refused.
         federation.assignments = [

@@ -1,0 +1,36 @@
+# Broker A — LOCAL listener ACL (spec §11.1). Default deny: any topic not
+# listed is refused. Exact topics only, except the agent's ingress prefix and
+# snapshot response prefix, which the spec grants as prefixes.
+# Generated for the canonical IDs; regenerate if configs change.
+
+# Sensor: writes its own observation topic only.
+user sensor-a
+topic write domains/intersection-a/resources/sensor-a/observations
+
+# Controller: reads local observation, stable input + status, light state;
+# writes only its own light's command topic. Never reads peer ingress.
+user controller-a
+topic read domains/intersection-a/resources/sensor-a/observations
+topic read domains/intersection-a/controllers/controller-a/inputs/upstream-traffic
+topic read domains/intersection-a/controllers/controller-a/inputs/upstream-traffic/status
+topic read domains/intersection-a/actuators/light-a/state
+topic write domains/intersection-a/actuators/light-a/commands
+
+# Light: reads its own command topic, writes its state.
+user light-a
+topic read domains/intersection-a/actuators/light-a/commands
+topic write domains/intersection-a/actuators/light-a/state
+
+# Agent (destination mapper): the ONLY writer of stable input/status.
+user agent-a
+topic read domains/intersection-a/resources/sensor-a/observations
+topic read domains/intersection-a/federation/ingress/intersection-b/#
+topic read domains/intersection-a/requests/snapshot
+topic write domains/intersection-a/controllers/controller-a/inputs/upstream-traffic
+topic write domains/intersection-a/controllers/controller-a/inputs/upstream-traffic/status
+topic write domains/intersection-a/responses/snapshot/#
+
+# Snapshot requester CLI.
+user requester-a
+topic write domains/intersection-a/requests/snapshot
+topic read domains/intersection-a/responses/snapshot/#

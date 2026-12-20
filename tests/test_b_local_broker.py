@@ -1,6 +1,7 @@
 """Isolated test of the broker helper: setup in a temporary folder, no broker is started."""
 
 import importlib.util
+import json
 import sys
 import tempfile
 import unittest
@@ -23,10 +24,11 @@ class SetupTest(unittest.TestCase):
             self.assertIn("allow_anonymous false", conf)
             self.assertEqual((local / ".gitignore").read_text(), "*\n")
             hashed = (local / "passwords").read_text(encoding="utf-8")
-            plain = (local / "b-local.env").read_text(encoding="utf-8")
-            for line in plain.splitlines():
-                self.assertNotIn(line.split("=", 1)[1], hashed)  # only hashes in the password file
-            self.assertEqual(sorted(l.split("=")[0] for l in plain.splitlines()), ["LOCAL_MQTT_AGENT_B", "LOCAL_MQTT_REQUESTER_B"])
+            env = dict(l.split("=", 1) for l in (local / "b-local.env").read_text(encoding="utf-8").splitlines())
+            self.assertEqual(len(env), 5)
+            for name, path in env.items():
+                data = json.loads(Path(path).read_text(encoding="utf-8"))
+                self.assertNotIn(data["password"], hashed)  # only hashes in the password file
             with self.assertRaises(SystemExit):
                 helper.setup(local, 18999)
 

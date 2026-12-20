@@ -1,17 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "sdio-federated-iot"
 version = "0.1.0"
-description = "Add your description here"
+description = "SDI/O-based resource federation prototype for autonomous smart-traffic domains"
 readme = "README.md"
-authors = [
-    { name = "Heav28", email = "hkokobie@gmail.com" }
+requires-python = ">=3.12"
+dependencies = [
+    # >=2.11 for ConfigDict(serialize_by_alias=True) in common.models.
+    "pydantic>=2.11,<3",
+    "PyYAML>=6.0,<7",
+    # Edge transports (Windows B-owned adapters). Exact pins = the versions
+    # Windows B tested on Python 3.12 (handoff 2026-12-17); not yet run on A.
+    "paho-mqtt==2.2.0",
+    "autobahn==26.11.2",
 ]
-requires-python = ">=3.11"
-dependencies = []
 
-[project.scripts]
-sdio-federated-iot = "sdio_federated_iot:main"
+[project.optional-dependencies]
+dev = [
+    "pytest>=8,<10",
+]
 
-[build-system]
-requires = ["uv_build>=0.13.14,<0.14.0"]
-build-backend = "uv_build"
+[tool.hatch.build.targets.wheel]
+packages = ["src/sdio_federated_iot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

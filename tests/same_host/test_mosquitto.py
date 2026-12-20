@@ -210,8 +210,17 @@ class RealMosquittoTest(unittest.TestCase):
         (self.dir / "b.yaml").write_text(cfg, encoding="utf-8")
         both_ca = self.dir / "ca-bundle.pem"
         both_ca.write_bytes(Path(self.ca).read_bytes() + Path(ca).read_bytes())
-        env = dict(os.environ, LOCAL_MQTT_AGENT_B=self.pw["agent-b"], LOCAL_MQTT_REQUESTER_B=self.pw["requester-b"],
-                   PEER_MQTT_PEER_B=self.peer_pw["peer-b"], WAMP_SECRET_B=SECRET, LAB_CA_PATH=str(both_ca),
+        def secret_file(name, text):
+            (self.dir / name).write_text(text, encoding="utf-8")
+            return str(self.dir / name)
+
+        def creds(user, password):
+            return secret_file(f"{user}.json", json.dumps({"username": user, "password": password}))
+
+        env = dict(os.environ, AGENT_MQTT_CREDENTIALS=creds("agent-b", self.pw["agent-b"]),
+                   REQUESTER_MQTT_CREDENTIALS=creds("requester-b", self.pw["requester-b"]),
+                   PEER_B_MQTT_CREDENTIALS=creds("peer-b", self.peer_pw["peer-b"]),
+                   WAMP_SECRET=secret_file("wamp.secret", SECRET), LAB_CA_PATH=str(both_ca),
                    PYTHONPATH=str(ROOT / "src"), PYTHONDONTWRITEBYTECODE="1")
         reader, got, _ = paho("agent-a", self.peer_pw["agent-a"], self.peer.port, self.ca)
         reader.subscribe(f"{INGRESS}/#", 1)

@@ -3,6 +3,7 @@
     python scripts/b_local_broker.py setup     # generate passwords + config under .local/ (never overwrites)
     python scripts/b_local_broker.py start     # start as a normal background process, not the Windows service
     python scripts/b_local_broker.py status
+    python scripts/b_local_broker.py credentials  # (re)write credential files from an earlier setup
     python scripts/b_local_broker.py stop      # stops only the process this script started
 
 Generated credentials live in the Git-ignored .local/ folder. Nothing is printed except user names.
@@ -11,6 +12,7 @@ Generated credentials live in the Git-ignored .local/ folder. Nothing is printed
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import secrets
 import socket
@@ -21,7 +23,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 USERS = ("sensor-b", "controller-b", "light-b", "agent-b", "requester-b")
-ENV_REFS = {"agent-b": "LOCAL_MQTT_AGENT_B", "requester-b": "LOCAL_MQTT_REQUESTER_B"}
+# Environment variable per role (common/secrets.py): each holds the PATH of a credential JSON file.
+ENV_REFS = {
+    "sensor-b": "LOCAL_MQTT_CREDENTIALS_SENSOR",
+    "light-b": "LOCAL_MQTT_CREDENTIALS_LIGHT",
+    "controller-b": "LOCAL_MQTT_CREDENTIALS_CONTROLLER",
+    "agent-b": "AGENT_MQTT_CREDENTIALS",
+    "requester-b": "REQUESTER_MQTT_CREDENTIALS",
+}
 DEFAULT_PORT = 1883
 
 
@@ -43,14 +52,42 @@ def setup(local: Path = ROOT / ".local", port: int = DEFAULT_PORT, acl: Path = R
     for i, (user, password) in enumerate(generated.items()):
         subprocess.run([str(exe), "-b", *(["-c"] if i == 0 else []), str(passwords), user, password],
                        check=True, capture_output=True)
-    env.write_text("".join(f"{ref}={generated[user]}\n" for user, ref in ENV_REFS.items()), encoding="utf-8")
-    # Per-role passwords for the sensor, controller and light belong to Windows A's processes; keep them separate.
-    (local / "a-owned-roles.env").write_text(
-        "".join(f"{user}={generated[user]}\n" for user in ("sensor-b", "controller-b", "light-b")), encoding="utf-8")
+    write_credentials(local, generated)
     lines = [f"listener {port} 127.0.0.1", "allow_anonymous false", f"password_file {passwords}",
              f"acl_file {acl}", "persistence false"]
     conf.write_text("\n".join(lines).replace("\\", "/") + "\n", encoding="utf-8")
     print(f"created {local} for users: {', '.join(USERS)}")
+
+
+def write_credentials(local: Path, passwords: dict[str, str]) -> None:
+    """One JSON file per role, plus b-local.env naming them. Windows: restrict with icacls."""
+    folder = local / "creds"
+    folder.mkdir(exist_ok=True)
+    lines = []
+    for user, password in passwords.items():
+        path = folder / f"{user}.json"
+        path.write_text(json.dumps({"username": user, "password": password}), encoding="utf-8")
+        lines.append(f"{ENV_REFS[user]}={path}\n")
+    (local / "b-local.env").write_text("".join(lines), encoding="utf-8")
+
+
+def credentials(local: Path = ROOT / ".local") -> None:
+    """Migrate the earlier plain-text env files to per-role credential files."""
+    old = {"LOCAL_MQTT_AGENT_B": "agent-b", "LOCAL_MQTT_REQUESTER_B": "requester-b"}
+    found: dict[str, str] = {}
+    for name in ("b-local.env", "a-owned-roles.env"):
+        path = local / name
+        if not path.is_file():
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            key, _, value = line.partition("=")
+            user = old.get(key, key)
+            if user in USERS:
+                found[user] = value
+    if set(found) != set(USERS):
+        raise SystemExit("earlier setup files are incomplete or already migrated")
+    write_credentials(local, found)
+    print(f"wrote credential files for: {', '.join(USERS)}")
 
 
 def _listening(port: int) -> bool:
@@ -123,8 +160,8 @@ def stop(local: Path = ROOT / ".local") -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("setup", "start", "status", "stop"))
-    {"setup": setup, "start": start, "status": status, "stop": stop}[parser.parse_args(argv).command]()
+    parser.add_argument("command", choices=("setup", "start", "status", "stop", "credentials"))
+    {"setup": setup, "start": start, "status": status, "stop": stop, "credentials": credentials}[parser.parse_args(argv).command]()
     return 0
 
 

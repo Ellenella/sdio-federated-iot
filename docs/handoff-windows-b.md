@@ -1,5 +1,21 @@
 ## Handoff — Windows B -> Windows A and Ubuntu (2026-12-17)
 
+## Update 2026-12-20 — merged with Windows A's `main` (3a48013)
+
+This section replaces the older statements below about provisional models, `DestinationPort`, config reference names, packaging and test counts.
+
+- B now imports A's `common/` models, topics, clock, config, secrets and errors. The provisional copies in `forwarder.py` are gone.
+- Destination role: `runtime.py` wires A's `DestinationEndpoint`; the agent calls `begin_session`, `apply_poll` (poll-start time), `sweep_once` and `route_health`. Session change follows A's dormant-route behaviour (contract C7).
+- A's seam `connect_local_bus` is in `mqtt_client.py` (`LocalBus`). Its `publish` raises `UnavailableError` when not connected.
+- Source install/remove ACKs now include `role` and `reason` (A's `Ack` model).
+- Config references are A's names (`AGENT_MQTT_CREDENTIALS`, `REQUESTER_MQTT_CREDENTIALS`, `PEER_B_MQTT_CREDENTIALS`, `WAMP_SECRET`, `LAB_CA_PATH`); each variable holds a file path.
+- One A-owned test changed: `test_missing_adapter_is_reported_cleanly` now removes the adapter function to simulate its absence, since B's adapter is present.
+- Tests on native B: `pytest` with `PYTHONPATH=src` gives 461 passed, 1 skipped (isolated/mock and same-host only). Still no LAN, Broker A, Crossbar or Ubuntu evidence.
+- pydantic and pytest are installed in B's `.venv`.
+- Open: destination role has no broker-level test on B yet (only A's in-process tests), and no test for Paho QoS 1 retransmit at the destination.
+
+## Earlier handoff (before the merge)
+
 - Environment: native Windows B (`intersection-b`), Python 3.12.16, Mosquitto 2.1.4. No commit: the project is not its own Git repository and all files are uncommitted.
 - Profile: **isolated/mock plus same-host only**. No LAN, two-host, Ubuntu or Broker A test. No R01–R10 or E1–E4 claim.
 

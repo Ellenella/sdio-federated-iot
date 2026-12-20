@@ -5,10 +5,10 @@ Environment: native Windows B, project `.venv` (Python 3.12). Rules: [AGENTS.md]
 ## Tests (no network, no secrets)
 
 ```powershell
-.venv\Scripts\python.exe -m unittest discover -s tests
+.venv\Scripts\python.exe -m pytest
 ```
 
-About 2 min. `tests/unit` is isolated/mock. `tests/same_host` starts real Mosquitto brokers and loopback stubs on 127.0.0.1 and is same-host evidence only. Without the `.venv` libraries or Mosquitto the same-host tests skip.
+Set `$env:PYTHONPATH = "src"` first (the package is not installed in the `.venv`). About 2 min. `unittest` alone misses A's pytest-style tests. `tests/unit` is isolated/mock. `tests/same_host` starts real Mosquitto brokers and loopback stubs on 127.0.0.1 and is same-host evidence only. Without the `.venv` libraries or Mosquitto the same-host tests skip.
 
 ## Start the local broker (B's own, loopback only)
 
@@ -21,9 +21,9 @@ The Windows Mosquitto service is stopped and set to Manual; use the helper, whic
 .venv\Scripts\python.exe scripts\b_local_broker.py stop
 ```
 
-`setup` runs once. It writes generated passwords (hashed in `.local\passwords`; plain text only in `.local\b-local.env` and `.local\a-owned-roles.env`) into the Git-ignored `.local\` folder and refuses to overwrite. `a-owned-roles.env` holds the sensor, controller and light passwords for Windows A's processes: hand them over through a private channel, never chat or Git. `start` refuses to run if port 1883 is already taken, and `stop` only stops the process the helper started.
+`setup` runs once. It writes generated passwords (hashed in `.local\passwords`; one JSON credential file per role in `.local\creds\`, with `.local\b-local.env` naming them) into the Git-ignored `.local\` folder and refuses to overwrite. The sensor, light and controller files are for the simulator processes on B's own broker. A folder set up before the merge is converted once with `scripts\b_local_broker.py credentials`. `start` refuses to run if port 1883 is already taken, and `stop` only stops the process the helper started.
 
-Load the generated agent and requester credentials into the current PowerShell session:
+Point the credential reference names at those files in the current PowerShell session:
 
 ```powershell
 Get-Content .local\b-local.env | ForEach-Object { $n, $v = $_ -split '=', 2; Set-Item "env:$n" $v }
@@ -31,16 +31,19 @@ Get-Content .local\b-local.env | ForEach-Object { $n, $v = $_ -split '=', 2; Set
 
 ## Start the agent and request a snapshot
 
-Copy `configs/domain-b.example.yaml` to `configs/domain-b.local.yaml` (Git-ignored) or into `.local\` and set the real peer host, WSS URL and CA file. Provide credentials through environment variables named in the config; never put them in a file or a command history you share:
+Copy `configs/domain-b.example.yaml` to `configs/domain-b.local.yaml` (Git-ignored) or into `.local\` and set the real peer host, WSS URL and CA file. Each name in the config is an environment variable holding a FILE PATH, never the secret itself:
 
-`LOCAL_MQTT_AGENT_B`, `LOCAL_MQTT_REQUESTER_B`, `PEER_MQTT_PEER_B`, `WAMP_SECRET_B`, `LAB_CA_PATH` (path to the CA certificate).
+- `AGENT_MQTT_CREDENTIALS`, `REQUESTER_MQTT_CREDENTIALS` (set by the command above)
+- `PEER_B_MQTT_CREDENTIALS`: JSON `{"username": "peer-b", "password": "..."}`
+- `WAMP_SECRET`: one-line secret file
+- `LAB_CA_PATH`: the CA certificate
 
 ```powershell
 $env:PYTHONPATH = "src"
 .venv\Scripts\python.exe -m sdio_federated_iot.domain.agent --config configs\domain-b.local.yaml
 ```
 
-In another window, with `LOCAL_MQTT_REQUESTER_B` set:
+In another window, with `REQUESTER_MQTT_CREDENTIALS` set:
 
 ```powershell
 .venv\Scripts\python.exe -m sdio_federated_iot.domain.request --config configs\domain-b.local.yaml --source intersection-a

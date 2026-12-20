@@ -1,0 +1,23 @@
+# Edge runtime for Windows A and Windows B (same code on both PCs).
+# Python 3.12.x (A: 3.12.13, B: 3.12.16). Install into the project .venv:
+#   uv venv --python 3.12
+#   uv pip install -r requirements.txt
+#   uv pip install -e . --no-deps
+# Pins are the versions the A and B test suites ran with (2026-12-17/20).
+# The Ubuntu management plane uses requirements-management.txt instead.
+
+# Shared contracts (common/models.py needs >= 2.11 for serialize_by_alias)
+pydantic==2.14.4
+PyYAML==6.0.5
+
+# Transports: MQTT 5 (local brokers + B->A peer link) and WAMP over WSS
+paho-mqtt==2.2.0
+autobahn==26.11.2
+txaio==26.11.1
+
+# Tests (A uses pytest; B's unittest suites also run under pytest)
+pytest==9.2.0
+
+# Non-Python, installed separately:
+#   Eclipse Mosquitto 2.1.4 (native Windows broker on A and B)
+#     winget install --id EclipseFoundation.Mosquitto --version 2.1.4

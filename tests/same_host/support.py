@@ -29,9 +29,10 @@ except ImportError:  # dependencies live in the project .venv
     HAVE_LIBS = False
     WebSocketServerProtocol = object
 
-from sdio_federated_iot.domain.forwarder import ingress_topic  # noqa: E402
+from sdio_federated_iot.common.topics import peer_ingress as ingress_topic  # noqa: E402
 
 A, B, UID = "intersection-a", "intersection-b", "a3c95c21-6ea4-4fa2-b38c-142b78132968"
+SESSION = "00000000-0000-4000-8000-000000000001"
 
 
 def varint(n):
@@ -179,16 +180,17 @@ class Coordinator(Router):
         m = json.loads(payload)
         if m[0] != 48: return super().onMessage(payload, isBinary)
         req, verb, arg = m[1], m[3].rsplit(".", 1)[1], m[4][0]
-        if verb == "register": res = {"session_id": "s1", "poll_interval_seconds": 1}
+        if verb == "register": res = {"session_id": SESSION, "poll_interval_seconds": 1}
         elif verb == "poll":
-            res = {"session_id": "s1", "assignments": [{
+            res = {"session_id": SESSION, "assignments": [{
                 "uid": UID, "generation": 1, "revision": 1, "role": "source", "source_domain": B, "source_resource": "sensor-b",
                 "target_domain": A, "target_slot": "upstream-traffic", "schema": "traffic.observation.v1",
                 "source_topic": f"domains/{B}/resources/sensor-b/observations",
                 "peer_endpoint": {"host": "localhost", "port": state["peer_port"]},
                 "ingress_topic": ingress_topic(A, B, UID, 1), "max_age_seconds": 5, "lease_seconds": 8}] if state["assign"] else []}
         elif verb == "ack": state["acks"].append(arg["operation"]); res = {}
-        elif verb == "discover": res = {"resources": [{"domain_id": A, "resource_id": "sensor-a", "available": True}]}
+        elif verb == "discover": res = {"resources": [{"domain_id": A, "resource_id": "sensor-a", "capability": "vehicle-count",
+                                                   "schema": "traffic.observation.v1", "available": True}]}
         else: res = {"request_id": arg["request_id"], "observation": obs(A, "sensor-a", 1)}
         self.send([50, req, {}, [res]])
 

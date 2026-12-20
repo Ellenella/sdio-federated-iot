@@ -226,7 +226,10 @@ All local R10 runs except the WSL-restart test were repeated on 2026-12-20 under
 6. **Two Windows problems with Mosquitto credentials:**
    - On PC A, `mosquitto_passwd.exe` 2.1.4 set an ACL for the principal `Ellen\`, because the user name equals the computer name. This locked the password file after the first user was added. A small Python writer for Mosquitto's `$7$` hash format replaced it, and was verified against a real broker.
    - `icacls` with a bare user name resolved to the machine principal too, so the setup script grants access by SID.
-7. **Boot race after a cold WSL start (open, found 2026-12-20 23:09).** Crossbar took longer than the 30 s socket check in its unit. systemd restarted it successfully, but the coordinator and reconciler (`Requires=` Crossbar) stayed down with `Dependency failed`. The IOFlow kept its last `Configured` status because the reconciler that would update it was down. The fix is post-freeze: a longer wait and `Wants=` on the two dependent units. Until then the runbook checks the three units and starts them. The earlier controlled WSL-restart test passed, so the race is intermittent.
+7. **Boot race after a cold WSL start (fixed).**
+   - Found 2026-12-20 23:09: Crossbar took longer than the 30 s socket check in its unit. systemd restarted it, but the coordinator and reconciler (`Requires=` Crossbar) stayed down with `Dependency failed`, and the IOFlow kept a stale `Configured` status.
+   - The code freeze was lifted for this fix only. Units now use `Wants=` and `Restart=always`; the services reconnect with a backoff capped at 5 s; the coordinator keeps a single ticker across reconnects; and the reconciler reports `ManagementUnreachable`/`Degraded` while the router is down instead of freezing the status. Protocol, leases, data path and authentication are unchanged.
+   - Verified with Ubuntu's reference agents: graceful restart, SIGKILL and a 20 s stop of Crossbar (in-process reconnect, same PIDs, new revision each time), and a reproduction of the failed first start (`evidence/recovery/`). A real cold boot is checked with `evidence/recovery/coldboot_check.sh`.
 8. **Provider and IoTronic limitations (documented, contained).** The provider's Ready condition only proves the board exists. IoTronic lets any project read any board by UUID, so SDI/O never relies on it for authorization. Deleting a Device deletes its board, and SDI/O has no RBAC on Devices.
 9. **Concurrent operators corrupt measurements.** In the sensor fault test, two agent sessions on PC B restarted Sensor B at the same time. Controller A's log of the boot ID for each sample made this detectable afterwards.
 
@@ -267,7 +270,7 @@ All local R10 runs except the WSL-restart test were repeated on 2026-12-20 under
 | R08 sensor and management failure | Implemented and verified | N | sensor fault ×2, outage ×2 | — |
 | R09 provider + virtual board | Implemented and verified | I (local) | `evidence/r09/`, `evidence/r10/` | provider is source-pinned + patched, not an xpkg |
 | R10 identity bound to the flow | Implemented and verified (positive at N+I); failure cases implemented and verified locally | N+I positive; I local negative/failure | `evidence/r10-lan/`, `evidence/r10/`, `evidence/r10-mapping/` | R10a–c with the Windows agents; R10d with WSL2 stopped |
-| Boot autostart | Partially implemented | defect found | finding 7 | unit fix after the freeze |
+| Boot autostart and router recovery | Implemented and verified (local) | router restart ×3, reproduced boot race; cold boot see `evidence/recovery/` | `evidence/recovery/` | Crossbar restart with the Windows agents |
 
 ## AI disclosure
 

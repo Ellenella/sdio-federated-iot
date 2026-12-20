@@ -40,17 +40,19 @@ systemctl --user is-active sdio-crossbar sdio-coordinator sdio-reconciler
 
 Expected: `active` three times.
 
-**Known boot race (seen 2026-12-20 23:09).** After a cold WSL start, Crossbar can take longer
-than its 30 s socket wait. systemd restarts Crossbar, but the coordinator and reconciler stay
-`inactive` (`Dependency failed`). The IOFlow then keeps its **last** status, which is stale. Fix:
+**Boot race (seen 2026-12-20 23:09, fixed the same night).** Before the fix, a slow Crossbar start
+on a cold WSL boot left the coordinator and reconciler `inactive` (`Dependency failed`). They now
+start anyway and reconnect by themselves (`docs/report/evidence/recovery/`). If a unit is still not
+active after about 2 minutes:
 
 ```bash
-systemctl --user start sdio-coordinator sdio-reconciler
-grep "coordinator ready" ~/.local/state/sdio/logs/coordinator.log | tail -1
+systemctl --user start sdio-crossbar sdio-coordinator sdio-reconciler
+grep -E "coordinator (ready|rejoined)" ~/.local/state/sdio/logs/coordinator.log | tail -1
 ```
 
-Expected: `coordinator ready (contract sdio-spec-v1)` with the current time (about 1 s after the
-start on 2026-12-20). If the coordinator instead restarts repeatedly with
+Expected: `coordinator ready (contract sdio-spec-v1)` with the current time. After a Crossbar restart
+the line is `coordinator rejoined router; procedures registered again`; the coordinator is not
+restarted. If the coordinator instead restarts repeatedly with
 `FailClosedError: integrated profile: board evidence source not usable`, Keystone/IoTronic are
 not up yet. That's fail-closed by design. Wait until step 1 shows all pods ready.
 
@@ -266,7 +268,8 @@ would be one more ClusterIP Deployment reached only through `kubectl port-forwar
 
 | Symptom | Check | Action |
 |---|---|---|
-| IOFlow status unchanged for minutes | `systemctl --user is-active sdio-coordinator sdio-reconciler` | §0 boot race: start both units |
+| IOFlow status unchanged for minutes | `systemctl --user is-active sdio-crossbar sdio-coordinator sdio-reconciler` | start any inactive unit (§0) |
+| IOFlow shows `ManagementUnreachable` with all units active | `tail -3 ~/.local/state/sdio/logs/coordinator.log` | router restarting: the coordinator and reconciler reconnect within about 5 s of the router being back; agents register again |
 | Coordinator restarting, `board evidence source not usable` | `kubectl get pods -n default` | wait for Keystone/IoTronic; fail-closed is intended |
 | `eligible false`, `operational_state offline` | `kubectl get pods -n default -l app=lightning-rod-r09` | `kubectl -n default scale deploy/lightning-rod-r09 --replicas=1` |
 | Board never comes online after a wagent restart | `kubectl logs -n default deploy/iotronic-wagent \| grep procedure_already_exists` | `kubectl -n default rollout restart deploy/iotronic-wagent` (never `kubectl delete pod`) |

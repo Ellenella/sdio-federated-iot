@@ -1,0 +1,38 @@
+23:40:26 +    0.0s router recovery run 20261220T2245Z-router (integrated, local host; reference agents on loopback, not Windows agents; no MQTT data)
+23:40:26 +    0.0s preconditions units_active=True procs={"sdio-coordinator": {"pid": "73917", "restarts": "0"}, "sdio-reconciler": {"pid": "73918", "restarts": "0"}}
+23:40:27 +    0.7s   ioflow {'phase': 'Denied', 'rev': None, 'fresh': False, 'unreachable': 'False', 'reason': 'source domain not live: intersection-b'}
+23:40:29 +    3.0s   ioflow {'phase': 'Pending', 'rev': 2, 'fresh': False, 'unreachable': 'False', 'reason': 'healthy binding renewed'}
+23:40:29 +    3.5s   ok: flow configured (both ACKed) after 3.4s
+23:40:31 +    4.9s   ioflow {'phase': 'Configured', 'rev': 2, 'fresh': False, 'unreachable': 'False', 'reason': 'destination and source ACKed current revision'}
+23:40:32 +    6.5s S1 graceful Crossbar restart
+23:40:36 +   10.1s   ioflow {'phase': 'Configured', 'rev': 2, 'fresh': False, 'unreachable': 'True', 'reason': 'destination and source ACKed current revision'}
+23:40:40 +   13.8s   ok: router socket back after 0.0s
+23:40:40 +   14.1s   ok: coordinator rejoined (log) after 0.3s
+23:40:42 +   16.2s   ok: reconciler joined again (log) after 2.1s
+23:40:45 +   18.9s   ioflow {'phase': 'Pending', 'rev': 3, 'fresh': False, 'unreachable': 'False', 'reason': 'destination offered (new revision)'}
+23:40:46 +   19.7s   ok: flow configured again after 3.5s
+23:40:46 +   20.6s   ioflow {'phase': 'Configured', 'rev': 3, 'fresh': False, 'unreachable': 'False', 'reason': 'destination and source ACKed current revision'}
+23:40:47 +   20.6s   ok: IOFlow Configured with ManagementUnreachable=False after 0.9s
+23:40:47 +   20.7s == S1 graceful Crossbar restart: PASS
+23:40:52 +   25.7s S2 Crossbar killed (SIGKILL), systemd restarts it
+23:40:53 +   27.4s   ok: router socket back after 0.0s
+23:40:54 +   28.3s   ioflow {'phase': 'Configured', 'rev': 3, 'fresh': False, 'unreachable': 'True', 'reason': 'destination and source ACKed current revision'}
+23:41:03 +   36.7s   ok: coordinator rejoined (log) after 9.3s
+23:41:03 +   36.8s   ok: reconciler joined again (log) after 0.0s
+23:41:05 +   39.0s   ioflow {'phase': 'Pending', 'rev': 4, 'fresh': False, 'unreachable': 'False', 'reason': 'destination offered (new revision)'}
+23:41:06 +   39.9s   ok: flow configured again after 3.2s
+23:41:07 +   41.4s   ioflow {'phase': 'Configured', 'rev': 4, 'fresh': False, 'unreachable': 'False', 'reason': 'destination and source ACKed current revision'}
+23:41:07 +   41.5s   ok: IOFlow Configured with ManagementUnreachable=False after 1.5s
+23:41:07 +   41.5s == S2 Crossbar killed (SIGKILL), systemd restarts it: PASS
+23:41:12 +   46.5s S3 Crossbar stopped 20 s (> longest lease)
+23:41:14 +   48.4s   ioflow {'phase': 'Configured', 'rev': 4, 'fresh': False, 'unreachable': 'True', 'reason': 'destination and source ACKed current revision'}
+23:41:25 +   59.3s   ioflow {'phase': 'Degraded', 'rev': 4, 'fresh': False, 'unreachable': 'True', 'reason': 'management unreachable'}
+23:41:41 +   75.2s   ok: router socket back after 0.0s
+23:41:43 +   77.3s   ok: coordinator rejoined (log) after 2.1s
+23:41:43 +   77.3s   ok: reconciler joined again (log) after 0.0s
+23:41:46 +   80.2s   ioflow {'phase': 'Pending', 'rev': 5, 'fresh': False, 'unreachable': 'False', 'reason': 'destination offered (new revision)'}
+23:41:48 +   82.1s   ok: flow configured again after 4.8s
+23:41:49 +   82.7s   ioflow {'phase': 'Configured', 'rev': 5, 'fresh': False, 'unreachable': 'False', 'reason': 'destination and source ACKed current revision'}
+23:41:49 +   83.0s   ok: IOFlow Configured with ManagementUnreachable=False after 0.9s
+23:41:49 +   83.0s == S3 Crossbar stopped 20 s (> longest lease): PASS
+23:41:49 +   83.1s summary: S1 graceful Crossbar restart=pass, S2 Crossbar killed (SIGKILL), systemd restarts it=pass, S3 Crossbar stopped 20 s (> longest lease)=pass

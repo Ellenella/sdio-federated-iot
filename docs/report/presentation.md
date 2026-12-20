@@ -76,7 +76,7 @@ All figures were measured on two PCs over the real LAN, with clocks synchronised
 
 - Provider failure cases (board offline, mapping removed) are verified on Ubuntu only. With the Windows agents only the positive path is evidenced so far.
 - The 10-minute independence run and an outage with WSL2 stopped are not covered.
-- A cold WSL boot can leave the coordinator down (boot race; fix after the freeze).
+- A boot race (a slow Crossbar start left the coordinator down) was found and fixed; a Crossbar restart with the Windows agents is not yet tested.
 - Next steps:
   - more tolerance for control-path jitter;
   - resuming a still-offered revision;
@@ -100,7 +100,7 @@ Keep both PCs close to the phone hotspot and avoid other traffic on it. Say at t
 5. On A, open two windows that follow the logs:
    - `Get-Content logs\agent-a-live.log -Wait -Tail 5`
    - `Get-Content logs\<run>-traffic_controller.jsonl -Wait | Select-String controller_mode`
-6. On Ubuntu (WSL terminal, in `~/DS/sdio-federated-iot`), check that all three units are active. If the coordinator or reconciler is `inactive` after a WSL restart, start them (`systemctl --user start sdio-coordinator sdio-reconciler`; boot race, see `demo-runbook.md` §0). Then keep the IOFlow status on screen:
+6. On Ubuntu (WSL terminal, in `~/DS/sdio-federated-iot`), check that all three units are active. If a unit is still `inactive` about 2 minutes after a WSL restart, start it (`demo-runbook.md` §0). Then keep the IOFlow status on screen:
 
    ```bash
    systemctl --user is-active sdio-crossbar sdio-coordinator sdio-reconciler

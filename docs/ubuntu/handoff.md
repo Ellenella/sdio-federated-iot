@@ -15,13 +15,32 @@ Stack state:   2026-12-20 17:15: survived a real `wsl --shutdown` (linger on, no
 
 ## 0. Update 2026-12-20, late (code freeze in force: no code or config changed)
 
-- **Boot race found** (23:09 CET, cold WSL start): Crossbar exceeded its 30 s `wait-socket` check, was restarted by systemd, but the coordinator and reconciler (`Requires=`) stayed down; the IOFlow kept a stale `Configured r35`. Started both by hand at 23:13 (`coordinator ready` 1 s later). Post-freeze fix: longer `wait-socket`, `Wants=` on the two dependents. Runbook §0 covers it.
+- **Boot race found** (23:09 CET, cold WSL start; **fixed 23:40, see §0a**): Crossbar exceeded its 30 s `wait-socket` check, was restarted by systemd, but the coordinator and reconciler (`Requires=`) stayed down; the IOFlow kept a stale `Configured r35`. Started both by hand at 23:13 (`coordinator ready` 1 s later). Post-freeze fix: longer `wait-socket`, `Wants=` on the two dependents. Runbook §0 covers it.
 - **R10 re-run under sdio-spec-v1:** `docs/report/evidence/r10/20261220T2216Z-specv1`, 9/9 pass (T10 not re-run).
 - **R10 mapping lifecycle** (remove / incorrect / correct / IOFlow delete with board survival): `docs/report/evidence/r10-mapping/20261220T2231Z-mapping`, 4/4 pass (reference agents).
 - **Two-PC flow was admitted on the verified identity:** `docs/report/evidence/r10-lan/` (r29–r35, read-only SQLite extract).
 - **IOFlow re-applied:** `sdio/b-sensor-to-a-remote-1` now has UID `65715128-852b-4676-965a-4bc5cba2d64f`; revisions restart (next is 2). A and B need no change: they key on the uid+revision they're offered.
 - **Runbook:** `docs/report/demo-runbook.md`. Report and presentation updated in the working tree (based on main b0d48f2).
 - **Still open for an integrated result on two PCs:** R10a–c with the Windows agents (needs both operators), R10d with WSL2 stopped, E1 10-minute run.
+
+## 0a. Notice to Windows A and Windows B: boot and router recovery fix (2026-12-20 23:40 CET)
+
+**No interface change.** sdio-spec-v1 (URIs, payloads, errors), leases, the CA, certificate and
+tickets, the WSS endpoint and the MQTT data path are all unchanged. You need to change nothing.
+
+What changed on Ubuntu (code freeze lifted for this fix only):
+- After a WSL restart the management plane now comes up by itself even if Crossbar is slow (the
+  23:09 boot race).
+- If Crossbar restarts, the coordinator stays up and rejoins within about 5 s of the router being
+  back. Your agents see a dropped WSS connection. The coordinator then answers old session IDs
+  with `sdio.error.stale_session`, as after a coordinator restart, so the agent must reconnect
+  and call `register` again. Routes return on a new revision after both ACKs. Until then, leases
+  expire locally as before.
+- The IOFlow shows `ManagementUnreachable` (and `Degraded` after 10 s) while Crossbar is down.
+
+Not yet tested with your agents: a Crossbar restart (`systemctl --user restart sdio-crossbar`).
+A and B both reconnected after coordinator restarts in outage runs 1 and 2. If you want this
+checked before the demo, it is one joint 2-minute run. Evidence: `docs/report/evidence/recovery/`.
 
 ## 1. Milestone status
 

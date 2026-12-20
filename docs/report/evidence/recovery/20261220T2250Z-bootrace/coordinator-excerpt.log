@@ -1,0 +1,3 @@
+2026-12-20 23:42:29,844 sdio.s4t INFO integrated profile: board evidence from IoTronic; allowlist=['sdio-r09-board-1']
+2026-12-20 23:42:38,088 sdio.coordinator.wamp INFO coordinator joined realm=sdio as sdio-coordinator; registering procedures
+2026-12-20 23:42:38,102 sdio.coordinator.wamp INFO coordinator ready (contract sdio-spec-v1)

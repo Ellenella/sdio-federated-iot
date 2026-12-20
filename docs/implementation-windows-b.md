@@ -65,7 +65,7 @@ Wait for the reviewed shared-contract checkpoint; contribute transport requireme
 
 ## Approved strengthening
 
-- Follow shared AGENTS.md plus CLAUDE.md reference once created; read both explicitly and preserve topology/ownership constraints.
+- Follow shared AGENTS.md plus the AGENT-START.md reference; read both explicitly and preserve topology/ownership constraints.
 - Contribute Windows/Linux CI-safe contract and unit tests; do not label mocks as real LAN tests.
 - Use tested platform dependency locks supplied by shared packaging owner; report compatibility changes before editing shared metadata.
 - Keep credentials, private keys, local configs and raw private logs out of Git; use sanitized fixtures/examples.

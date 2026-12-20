@@ -5,9 +5,5 @@ __pycache__/
 *.local.yaml
 configs/mosquitto/passwords
 configs/mosquitto/*.local.*
-.claude/
-AGENTS.md
-CLAUDE.md
 .pytest_cache/
-scripts/check_skills.py
-tests/test_skills.py
+.claude/settings.local.json

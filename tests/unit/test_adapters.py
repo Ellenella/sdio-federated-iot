@@ -116,6 +116,29 @@ class PahoAdapterTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((got, c.dropped), ([b"3", b"4"], 3))
         await c.close()
 
+    async def test_connection_events_are_logged_without_secrets(self):
+        paho = FakePaho()
+        c = client(paho)
+        with self.assertLogs("sdio.mqtt", "INFO") as logs:
+            await c.connect()
+            paho.on_disconnect(paho, None, None, "keepalive timeout", None)
+            await settle()
+            paho.on_connect_fail(paho, None)
+            paho.on_connect(paho, None, None, OK, None)
+            await settle()
+            await c.close()
+        text = "\n".join(logs.output)
+        for expected in ("connected h:1 (c)", "disconnected h:1 (c): keepalive timeout",
+                         "connect attempt failed", "reconnected", "closing connection"):
+            self.assertIn(expected, text)
+        self.assertNotIn("hunter2", text)
+
+    async def test_refused_connection_is_logged(self):
+        with self.assertLogs("sdio.mqtt", "WARNING") as logs:
+            with self.assertRaises(MqttError):
+                await client(FakePaho(connack=DENIED)).connect()
+        self.assertIn("connection refused", logs.output[0])
+
     def test_secrets_not_in_repr(self):
         self.assertNotIn("hunter2", repr(MqttSettings("h", 1, "c", "u", "hunter2")))
         self.assertNotIn("hunter2", repr(WampSettings("wss://x", "sdio", "b", "hunter2", "ca")))

@@ -9,12 +9,16 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import logging
 from dataclasses import dataclass
 from typing import Any, Awaitable, Callable, Protocol, Union
 
 from ..common.errors import UnavailableError
 
 MAX_PAYLOAD_BYTES = 8 * 1024
+
+# Connection events only: never passwords, topics or payloads.
+log = logging.getLogger("sdio.mqtt")
 
 
 @dataclass(frozen=True)
@@ -107,6 +111,10 @@ class PahoMqttClient:
     def is_connected(self) -> bool:
         return self._connected
 
+    def _label(self) -> str:
+        s = self._settings
+        return f"{s.host}:{s.port} ({s.client_id})"
+
     async def connect(self) -> None:
         async with self._lock:
             if self._client is not None:
@@ -118,6 +126,7 @@ class PahoMqttClient:
             self._connack = self._loop.create_future()
             client = self._client_factory(self._settings.client_id)
             client.on_connect = self._on_connect
+            client.on_connect_fail = self._on_connect_fail
             client.on_disconnect = self._on_disconnect
             client.on_subscribe = self._on_subscribe
             client.on_message = self._on_message
@@ -137,6 +146,7 @@ class PahoMqttClient:
                 await self._shutdown()
                 if isinstance(exc, asyncio.CancelledError):
                     raise
+                log.warning("connect failed %s: %s", self._label(), type(exc).__name__)
                 raise MqttError(f"connect failed: {type(exc).__name__}: {exc}") from exc
 
     async def subscribe(self, topic: str, handler: Handler) -> None:
@@ -188,6 +198,8 @@ class PahoMqttClient:
 
     async def _shutdown(self) -> None:
         client, self._client = self._client, None
+        if client is not None and self._connected:
+            log.info("closing connection %s (requested by this process)", self._label())
         self._connected = False
         self._handlers.clear()
         if self._consumer is not None:
@@ -206,7 +218,10 @@ class PahoMqttClient:
         self._post(self._handle_connect, reason_code)
 
     def _on_disconnect(self, client: Any, userdata: Any, flags: Any, reason_code: Any, properties: Any = None) -> None:
-        self._post(self._handle_disconnect)
+        self._post(self._handle_disconnect, client, reason_code)
+
+    def _on_connect_fail(self, client: Any, userdata: Any) -> None:
+        self._post(self._handle_connect_fail, client)
 
     def _on_subscribe(self, client: Any, userdata: Any, mid: int, codes: Any, properties: Any = None) -> None:
         self._post(self._handle_suback, mid, tuple(codes))
@@ -220,17 +235,26 @@ class PahoMqttClient:
             return
         first = self._connack is not None and not self._connack.done()
         if reason_code.is_failure:
+            log.warning("connection refused %s: %s", self._label(), reason_code)
             if first:
                 self._connack.set_exception(MqttError(f"CONNACK refused: {reason_code}"))
             return
         self._connected = True
         if first:
+            log.info("connected %s", self._label())
             self._connack.set_result(None)
         else:  # clean session after reconnect: restore subscriptions
+            log.info("reconnected %s, restoring %d subscription(s)", self._label(), len(self._handlers))
             for topic in self._handlers:
                 self._client.subscribe(topic, qos=1)
 
-    def _handle_disconnect(self) -> None:
+    def _handle_connect_fail(self, client: Any) -> None:
+        if client is self._client:  # network or TLS failure; Paho keeps retrying
+            log.warning("connect attempt failed %s", self._label())
+
+    def _handle_disconnect(self, client: Any, reason_code: Any) -> None:
+        if client is self._client and self._connected:  # not one we asked for
+            log.warning("disconnected %s: %s", self._label(), reason_code)
         self._connected = False
         for future in self._subacks.values():
             if not future.done():

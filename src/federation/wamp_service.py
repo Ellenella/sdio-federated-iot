@@ -346,11 +346,25 @@ async def run_snapshot(rpc: CoordinatorRpc, caller: SessionInfo, payload: Any,
 # --------------------------------------------------------------------------
 # Network runner (host-mode tested against Crossbar 26.11.x).
 # --------------------------------------------------------------------------
+# Reconnect policy for the management services (coordinator, reconciler) towards the router.
+# Retry forever, but cap the backoff: autobahn's default cap is 300 s, which after a slow cold
+# boot or a router restart would leave the plane down for minutes. Reconnecting only re-runs
+# the normal ticket login over the same transport; it grants nothing by itself (agents must
+# re-register, see Coordinator), so authentication and fail-closed behaviour are unchanged.
+RECONNECT_POLICY: dict[str, float] = {
+    "max_retries": -1,
+    "initial_retry_delay": 1.0,
+    "retry_delay_growth": 1.5,
+    "max_retry_delay": 5.0,
+    "retry_delay_jitter": 0.1,
+}
+
+
 def build_transport(endpoint: str, *, ca_file: Optional[str] = None) -> dict[str, Any]:
     """Autobahn transport config for ``unix:/path`` (service socket, no TLS:
     the socket is local-only and protected by directory permissions) or
     ``wss://host:port/path`` (TLS verified against ``ca_file``, hostname on).
-    Plain ``ws://`` over TCP is refused."""
+    Plain ``ws://`` over TCP is refused. Both carry :data:`RECONNECT_POLICY`."""
     import ssl
 
     if endpoint.startswith("unix:"):
@@ -358,12 +372,12 @@ def build_transport(endpoint: str, *, ca_file: Optional[str] = None) -> dict[str
         if not path.startswith("/"):
             raise ValueError("unix transport needs an absolute path")
         return {"type": "websocket", "url": "ws://localhost/ws",
-                "endpoint": {"type": "unix", "path": path}}
+                "endpoint": {"type": "unix", "path": path}, **RECONNECT_POLICY}
     if endpoint.startswith("wss://"):
         if not ca_file:
             raise ValueError("wss transport requires ca_file (verification is never disabled)")
         tls = ssl.create_default_context(cafile=ca_file)  # CERT_REQUIRED + check_hostname
-        return {"type": "websocket", "url": endpoint, "endpoint": {"tls": tls}}
+        return {"type": "websocket", "url": endpoint, "endpoint": {"tls": tls}, **RECONNECT_POLICY}
     raise ValueError("transport must be unix:/abs/path or wss://...")
 
 
@@ -382,6 +396,7 @@ def run(coordinator: Any, snapshots: Any, *, transport: Mapping[str, Any], realm
     resolver = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="sdio-resolve")
     writer = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="sdio-writer")
     agent_domains = sorted({p.domain_id for p in principals.values() if p.role == ROLE_AGENT})
+    ticker_started: list[Any] = []  # holds the single ticker task once started
 
     comp = Component(
         transports=[dict(transport)],
@@ -436,16 +451,26 @@ def run(coordinator: Any, snapshots: Any, *, transport: Mapping[str, Any], realm
         for proc in sorted(COORDINATOR_CALLABLE_BY_RECONCILER | COORDINATOR_CALLABLE_BY_OPERATOR):
             await session.register(wrap(proc), proc, options=opts)
 
-        async def ticker() -> None:
-            while True:
-                try:
-                    await on_writer(coordinator.tick)
-                except FailClosedError:
-                    log.error("coordinator fail-closed; ticks stopped granting")
-                except Exception:  # noqa: BLE001
-                    log.exception("tick failed")
-                await asyncio.sleep(tick_interval_s)
-        asyncio.get_running_loop().create_task(ticker())
-        log.info("coordinator ready (contract sdio-spec-v1)")
+        # One ticker per process. on_join runs again after every router reconnect; a second
+        # ticker would double the tick rate. The ticker keeps running while disconnected so
+        # leases still expire and routes are swept on schedule.
+        if not ticker_started:
+            async def ticker() -> None:
+                while True:
+                    try:
+                        await on_writer(coordinator.tick)
+                    except FailClosedError:
+                        log.error("coordinator fail-closed; ticks stopped granting")
+                    except Exception:  # noqa: BLE001
+                        log.exception("tick failed")
+                    await asyncio.sleep(tick_interval_s)
+            ticker_started.append(asyncio.get_running_loop().create_task(ticker()))
+            log.info("coordinator ready (contract sdio-spec-v1)")
+        else:
+            log.info("coordinator rejoined router; procedures registered again (contract sdio-spec-v1)")
+
+    @comp.on_disconnect
+    async def disconnected(*_args: Any, **_kw: Any) -> None:
+        log.warning("coordinator lost the router connection; reconnecting (ticks continue, leases expire on schedule)")
 
     ab_run([comp], log_level="info")

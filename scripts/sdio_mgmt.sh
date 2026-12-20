@@ -201,11 +201,18 @@ cmd_profile() {
   grep '^run_profile' "$TOML"; echo "restart to apply: systemctl --user restart sdio-coordinator"
 }
 
+# Recovery policy (boot-race fix, 2026-12-20):
+# - Restart=always + StartLimitIntervalSec=0: systemd never gives up (the coordinator fails
+#   closed and is retried until IoTronic answers; a clean WAMP close ends the process with
+#   status 0, which must also be restarted). A manual `systemctl --user stop` is still honoured.
+# - Dependents use Wants=, not Requires=: a failed or restarted router no longer cancels or
+#   stops them; they reconnect by themselves (federation.wamp_service.RECONNECT_POLICY).
 write_unit() {  # name, description, deps, execstart, extra-service-lines
   cat > "$UNITDIR/$1.service" <<UNIT
 [Unit]
 Description=$2
 $3
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -216,7 +223,7 @@ StandardError=inherit
 Environment=PYTHONPATH=$ROOT/src
 EnvironmentFile=$TICKETS
 WorkingDirectory=$STATE
-Restart=on-failure
+Restart=always
 RestartSec=3
 NoNewPrivileges=yes
 
@@ -231,14 +238,15 @@ cmd_install_units() {
   write_unit sdio-crossbar "SDIO Crossbar WAMP router (management plane)" "After=network-online.target" \
     "$CROSSBAR start --cbdir $CFG/crossbar" \
     "ExecStartPre=$ROOT/scripts/sdio_mgmt.sh preflight
-ExecStartPost=$ROOT/scripts/sdio_mgmt.sh wait-socket"
+ExecStartPost=$ROOT/scripts/sdio_mgmt.sh wait-socket
+TimeoutStartSec=180"
   write_unit sdio-coordinator "SDIO coordinator (route allocator, single SQLite writer)" \
-    "Requires=sdio-crossbar.service
+    "Wants=sdio-crossbar.service
 After=sdio-crossbar.service" \
     "$PY -m federation.super_broker.main --config $TOML" ""
   write_unit sdio-reconciler "SDIO IOFlow reconciler (single instance)" \
-    "Requires=sdio-coordinator.service
-After=sdio-coordinator.service" \
+    "Wants=sdio-crossbar.service sdio-coordinator.service
+After=sdio-crossbar.service sdio-coordinator.service" \
     "$PY -m sdio.controller.main --config $TOML" ""
   chmod 600 "$UNITDIR"/sdio-*.service
   # Hand over from script-managed processes to systemd.
@@ -257,8 +265,8 @@ cmd_uninstall_units() {
   echo "units removed; use: $0 start"
 }
 
-cmd_wait_socket() {
-  for _ in $(seq 1 60); do [[ -S "$SOCK" ]] && return 0; sleep 0.5; done
+cmd_wait_socket() {  # up to 120 s: a cold WSL boot (K3s starting too) exceeded the old 30 s
+  for _ in $(seq 1 240); do [[ -S "$SOCK" ]] && return 0; sleep 0.5; done
   echo "router did not open $SOCK" >&2; exit 1
 }
 

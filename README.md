@@ -19,7 +19,7 @@ phone hotspot or router:
 Continuous observations take the direct path Sensor B -> Broker B -> Agent B ->
 Broker A -> Agent A -> stable local input -> Controller A. Ubuntu coordinates over
 WAMP; only an authorized one-shot snapshot may carry an observation through Ubuntu.
-See [`AGENTS.md`](AGENTS.md) and `docs/` for the governing design.
+See `docs/` for the governing design.
 
 ## Current implementation status
 

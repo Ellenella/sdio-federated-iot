@@ -50,9 +50,15 @@ configs/mosquitto/*.conf
 !configs/mosquitto/*.conf.example
 !configs/mosquitto/*.example.conf
 
-# Agent tooling kept local (AGENTS.md, AGENT-START.md and .claude/skills are tracked)
+# Agent tooling and instructions: kept on each PC, never in the shared repository
+.claude/
 .opencode/
+AGENTS.md
+AGENT-START.md
 CLAUDE.md
+docs/skills-guide.md
+scripts/check_skills.py
+tests/test_skills.py
 
 # Local virtual-environment backups
 .venv-py314.bak/

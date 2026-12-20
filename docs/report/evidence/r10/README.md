@@ -22,8 +22,21 @@ end), so an interrupted run keeps what it measured.
 | **`20261220T160002Z`** | **9 pass, 1 not-run** (`complete: true`) | **Current result for T1–T9.** In T9 each agent hit `no_such_procedure` once (`register-retry` at t = 238.05 s) and recovered. |
 | `20261220T161355Z-linger` | T10 **FAIL** | **Checker defect.** `ioflow_phase()` returns `phase/revision` (`Configured/24`); the check compared it with `Configured`. The reconciler log shows `phase=Configured rev=24` at 17:14:03, about 1 s after the flow. Nothing in the stack failed. |
 | **`20261220T161524Z-linger`** | **T10 pass** | **Current result for T10.** Same boot, about 1.5 min later; nothing was started or restarted by hand between the runs. |
+| **`20261220T2216Z-specv1`** | **9 pass, 1 not-run** (`complete: true`) | **Re-run under sdio-spec-v1** (the coordinator contract live since 19:13 CET; all runs above used provisional-ubuntu-v1). Same harness, unchanged. Revisions 36–40. Each agent hit `register-retry` once in T9 and recovered. T10 not re-run (needs a `wsl --shutdown`). |
 
-## Current result (`20261220T160002Z`)
+## Re-run under sdio-spec-v1 (`20261220T2216Z-specv1`)
+
+| Test | Result | Key observation |
+|---|---|---|
+| Authorized lookup + online board | pass | eligible 1.1 s; flow Configured 2.9 s after the agents started (r36) |
+| Unauthorized lookup / invalid mapping | pass | rogue Device and foreign board refused; 0 IoTronic GETs for the rogue board; board-reader SA `can-i get` rogue = `no` |
+| Offline board (Lightning Rod → 0) | pass | pod gone 32.5 s after scale-down; offline 1.2 s, ineligible 1.9 s after the pod was gone; B's source grant cut 0.0 s after offline |
+| Board reconnection | pass | online 11.9 s after scale-up, configured 2.5 s later (r36 → r37) |
+| IoTronic API unavailable | pass | soft failure 4.2 s; ineligible 3.6 s later; grant cut at once; online 7.9 s after restore (r39) |
+| Provider restart | pass | one board with that name, same UUID and Device UID |
+| Management plane restart | pass | coordinator answering 3.4 s, eligible 2.5 s later, configured 8.8 s later (r40); 23.9 s total |
+
+## Earlier result under provisional-ubuntu-v1 (`20261220T160002Z`)
 
 | Test | Result | Key observation |
 |---|---|---|

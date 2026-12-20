@@ -1,0 +1,42 @@
+{"authrole": "agent-intersection-a", "domain": "intersection-a", "event": "joined", "session": 4232259127923629, "t": 2.08}
+{"event": "registered", "inventory": ["input-upstream-traffic"], "poll_interval": 1.0, "session_id": "5b24cc8f-f594-4d62-ad86-bc33551030fa", "t": 2.11}
+{"active": [], "event": "state", "outcome": "ok", "t": 2.12}
+{"event": "install", "flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "ingress": "domains/intersection-a/federation/ingress/intersection-b/6d4f35e0-4375-4dba-ab5e-7a13c73075a7/2", "revision": 2, "role": "destination", "source": "intersection-b/sensor-b", "t": 3.14, "target": "upstream-traffic"}
+{"active": [{"flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "remaining_s": 6.95, "revision": 2, "role": "destination"}], "event": "state", "outcome": "ok", "t": 3.16}
+{"active": [{"flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "remaining_s": 7.99, "revision": 2, "role": "destination"}], "event": "state", "outcome": "ok", "t": 4.12}
+{"event": "removed", "flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "reason": "absent from poll", "revision": 2, "role": "destination", "t": 5.13}
+{"active": [], "event": "state", "outcome": "ok", "t": 5.13}
+{"active": [], "event": "state", "outcome": "ok", "t": 6.13}
+{"active": [], "event": "state", "outcome": "ok", "t": 7.13}
+{"active": [], "event": "state", "outcome": "ok", "t": 8.13}
+{"active": [], "event": "state", "outcome": "ok", "t": 9.13}
+{"active": [], "event": "state", "outcome": "ok", "t": 10.13}
+{"active": [], "event": "state", "outcome": "ok", "t": 11.14}
+{"active": [], "event": "state", "outcome": "ok", "t": 12.13}
+{"active": [], "event": "state", "outcome": "ok", "t": 13.14}
+{"active": [], "event": "state", "outcome": "ok", "t": 14.14}
+{"active": [], "event": "state", "outcome": "ok", "t": 15.14}
+{"active": [], "event": "state", "outcome": "ok", "t": 16.14}
+{"active": [], "event": "state", "outcome": "ok", "t": 17.15}
+{"active": [], "event": "state", "outcome": "ok", "t": 18.17}
+{"event": "install", "flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "ingress": "domains/intersection-a/federation/ingress/intersection-b/6d4f35e0-4375-4dba-ab5e-7a13c73075a7/3", "revision": 3, "role": "destination", "source": "intersection-b/sensor-b", "t": 19.16, "target": "upstream-traffic"}
+{"active": [{"flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "remaining_s": 7.97, "revision": 3, "role": "destination"}], "event": "state", "outcome": "ok", "t": 19.17}
+{"active": [{"flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "remaining_s": 6.99, "revision": 3, "role": "destination"}], "event": "state", "outcome": "ok", "t": 20.15}
+{"active": [{"flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "remaining_s": 7.96, "revision": 3, "role": "destination"}], "event": "state", "outcome": "ok", "t": 21.18}
+{"active": [{"flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "remaining_s": 7.99, "revision": 3, "role": "destination"}], "event": "state", "outcome": "ok", "t": 22.16}
+{"event": "removed", "flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "reason": "absent from poll", "revision": 3, "role": "destination", "t": 23.15}
+{"active": [], "event": "state", "outcome": "ok", "t": 23.16}
+{"active": [], "event": "state", "outcome": "ok", "t": 24.16}
+{"active": [], "event": "state", "outcome": "ok", "t": 25.16}
+{"active": [], "event": "state", "outcome": "ok", "t": 26.17}
+{"active": [], "event": "state", "outcome": "ok", "t": 27.17}
+{"active": [], "event": "state", "outcome": "ok", "t": 28.17}
+{"active": [], "event": "state", "outcome": "ok", "t": 29.17}
+{"active": [], "event": "state", "outcome": "ok", "t": 30.17}
+{"active": [], "event": "state", "outcome": "ok", "t": 31.17}
+{"active": [], "event": "state", "outcome": "ok", "t": 32.17}
+{"active": [], "event": "state", "outcome": "ok", "t": 33.19}
+{"active": [], "event": "state", "outcome": "ok", "t": 34.22}
+{"event": "install", "flow": "65715128-852b-4676-965a-4bc5cba2d64f", "ingress": "domains/intersection-a/federation/ingress/intersection-b/65715128-852b-4676-965a-4bc5cba2d64f/1", "revision": 1, "role": "destination", "source": "intersection-b/sensor-b", "t": 35.2, "target": "upstream-traffic"}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.97, "revision": 1, "role": "destination"}], "event": "state", "outcome": "ok", "t": 35.21}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.99, "revision": 1, "role": "destination"}], "event": "state", "outcome": "ok", "t": 36.19}

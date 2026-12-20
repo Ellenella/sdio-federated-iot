@@ -1,0 +1,42 @@
+{"authrole": "agent-intersection-b", "domain": "intersection-b", "event": "joined", "session": 226190598579828, "t": 2.14}
+{"event": "registered", "inventory": ["sensor-b"], "poll_interval": 1.0, "session_id": "79398996-b6c9-4c59-8bda-553afa862255", "t": 2.16}
+{"active": [], "event": "state", "outcome": "ok", "t": 2.17}
+{"event": "install", "flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "ingress": "domains/intersection-a/federation/ingress/intersection-b/6d4f35e0-4375-4dba-ab5e-7a13c73075a7/2", "revision": 2, "role": "source", "source": "intersection-b/sensor-b", "t": 3.17, "target": "upstream-traffic"}
+{"active": [{"flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "remaining_s": 3.98, "revision": 2, "role": "source"}], "event": "state", "outcome": "ok", "t": 3.18}
+{"active": [{"flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "remaining_s": 4.99, "revision": 2, "role": "source"}], "event": "state", "outcome": "ok", "t": 4.17}
+{"event": "removed", "flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "reason": "absent from poll", "revision": 2, "role": "source", "t": 5.17}
+{"active": [], "event": "state", "outcome": "ok", "t": 5.18}
+{"active": [], "event": "state", "outcome": "ok", "t": 6.18}
+{"active": [], "event": "state", "outcome": "ok", "t": 7.18}
+{"active": [], "event": "state", "outcome": "ok", "t": 8.19}
+{"active": [], "event": "state", "outcome": "ok", "t": 9.18}
+{"active": [], "event": "state", "outcome": "ok", "t": 10.18}
+{"active": [], "event": "state", "outcome": "ok", "t": 11.18}
+{"active": [], "event": "state", "outcome": "ok", "t": 12.19}
+{"active": [], "event": "state", "outcome": "ok", "t": 13.19}
+{"active": [], "event": "state", "outcome": "ok", "t": 14.19}
+{"active": [], "event": "state", "outcome": "ok", "t": 15.19}
+{"active": [], "event": "state", "outcome": "ok", "t": 16.19}
+{"active": [], "event": "state", "outcome": "ok", "t": 17.2}
+{"active": [], "event": "state", "outcome": "ok", "t": 18.21}
+{"event": "install", "flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "ingress": "domains/intersection-a/federation/ingress/intersection-b/6d4f35e0-4375-4dba-ab5e-7a13c73075a7/3", "revision": 3, "role": "source", "source": "intersection-b/sensor-b", "t": 19.2, "target": "upstream-traffic"}
+{"active": [{"flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "remaining_s": 4.98, "revision": 3, "role": "source"}], "event": "state", "outcome": "ok", "t": 19.21}
+{"active": [{"flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "remaining_s": 3.99, "revision": 3, "role": "source"}], "event": "state", "outcome": "ok", "t": 20.2}
+{"active": [{"flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "remaining_s": 4.97, "revision": 3, "role": "source"}], "event": "state", "outcome": "ok", "t": 21.22}
+{"active": [{"flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "remaining_s": 4.99, "revision": 3, "role": "source"}], "event": "state", "outcome": "ok", "t": 22.2}
+{"event": "removed", "flow": "6d4f35e0-4375-4dba-ab5e-7a13c73075a7", "reason": "absent from poll", "revision": 3, "role": "source", "t": 23.21}
+{"active": [], "event": "state", "outcome": "ok", "t": 23.21}
+{"active": [], "event": "state", "outcome": "ok", "t": 24.2}
+{"active": [], "event": "state", "outcome": "ok", "t": 25.21}
+{"active": [], "event": "state", "outcome": "ok", "t": 26.21}
+{"active": [], "event": "state", "outcome": "ok", "t": 27.21}
+{"active": [], "event": "state", "outcome": "ok", "t": 28.21}
+{"active": [], "event": "state", "outcome": "ok", "t": 29.21}
+{"active": [], "event": "state", "outcome": "ok", "t": 30.22}
+{"active": [], "event": "state", "outcome": "ok", "t": 31.22}
+{"active": [], "event": "state", "outcome": "ok", "t": 32.22}
+{"active": [], "event": "state", "outcome": "ok", "t": 33.22}
+{"active": [], "event": "state", "outcome": "ok", "t": 34.23}
+{"event": "install", "flow": "65715128-852b-4676-965a-4bc5cba2d64f", "ingress": "domains/intersection-a/federation/ingress/intersection-b/65715128-852b-4676-965a-4bc5cba2d64f/1", "revision": 1, "role": "source", "source": "intersection-b/sensor-b", "t": 35.29, "target": "upstream-traffic"}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 4.95, "revision": 1, "role": "source"}], "event": "state", "outcome": "ok", "t": 35.31}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 4.99, "revision": 1, "role": "source"}], "event": "state", "outcome": "ok", "t": 36.27}

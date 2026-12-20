@@ -13,6 +13,16 @@ Stack state:   2026-12-20 17:15: survived a real `wsl --shutdown` (linger on, no
                systemd --user. S4T backend + provider RUNNING in K3s.
 ```
 
+## 0. Update 2026-12-20, late (code freeze in force: no code or config changed)
+
+- **Boot race found** (23:09 CET, cold WSL start): Crossbar exceeded its 30 s `wait-socket` check, was restarted by systemd, but the coordinator and reconciler (`Requires=`) stayed down; the IOFlow kept a stale `Configured r35`. Started both by hand at 23:13 (`coordinator ready` 1 s later). Post-freeze fix: longer `wait-socket`, `Wants=` on the two dependents. Runbook §0 covers it.
+- **R10 re-run under sdio-spec-v1:** `docs/report/evidence/r10/20261220T2216Z-specv1`, 9/9 pass (T10 not re-run).
+- **R10 mapping lifecycle** (remove / incorrect / correct / IOFlow delete with board survival): `docs/report/evidence/r10-mapping/20261220T2231Z-mapping`, 4/4 pass (reference agents).
+- **Two-PC flow was admitted on the verified identity:** `docs/report/evidence/r10-lan/` (r29–r35, read-only SQLite extract).
+- **IOFlow re-applied:** `sdio/b-sensor-to-a-remote-1` now has UID `65715128-852b-4676-965a-4bc5cba2d64f`; revisions restart (next is 2). A and B need no change: they key on the uid+revision they're offered.
+- **Runbook:** `docs/report/demo-runbook.md`. Report and presentation updated in the working tree (based on main b0d48f2).
+- **Still open for an integrated result on two PCs:** R10a–c with the Windows agents (needs both operators), R10d with WSL2 stopped, E1 10-minute run.
+
 ## 1. Milestone status
 
 | # | Milestone | Status | Evidence level |

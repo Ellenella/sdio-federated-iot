@@ -1,0 +1,298 @@
+{
+ "complete": true,
+ "level": "integrated, local host; reference agents on loopback, not Windows agents",
+ "results": [
+  {
+   "checks": {
+    "lookup ok": true,
+    "mapping is the allowlisted Device": true
+   },
+   "expected": "successful",
+   "kind": "integration (live IoTronic)",
+   "observed": {
+    "eligible": true,
+    "mapping": {
+     "domain_id": "intersection-b",
+     "external_board_id": "6ea93a59-c19a-4084-bcf4-c2373d54a6c1",
+     "managed_uid": "178a76b8-f0e3-4b05-8dac-166e66655869",
+     "provider_scope": "s4t",
+     "resource_id": "sensor-b"
+    },
+    "operational_state": "online",
+    "provisioning_state": "ready"
+   },
+   "result": "pass",
+   "test": "authorized device lookup"
+  },
+  {
+   "checks": {
+    "eligible": true,
+    "flow configured": true,
+    "operational online": true,
+    "provisioning ready": true
+   },
+   "expected": "reports online",
+   "kind": "integration (live IoTronic)",
+   "observed": {
+    "flow": {
+     "cleanup_complete": false,
+     "configured": true,
+     "data_fresh": false,
+     "decision": "granted",
+     "destination_active": true,
+     "effective_routes": 2,
+     "flow_uid": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e",
+     "generation": 5,
+     "known": true,
+     "reason": "healthy binding renewed",
+     "route_revision": 36,
+     "source_active": true
+    },
+    "ioflow": "Configured/36",
+    "time_to_configured_s": 2.9
+   },
+   "result": "pass",
+   "test": "online board detection"
+  },
+  {
+   "checks": {
+    "agent denied by router": true,
+    "board-reader SA cannot read rogue Device": true,
+    "foreign board id rejected": true,
+    "non-allowlisted Device rejected": true,
+    "positive control: authorized board is queried": true,
+    "reconciler denied by router": true,
+    "unmapped resource rejected": true,
+    "zero IoTronic GETs for the rogue board": true
+   },
+   "expected": "rejected before reaching IoTronic",
+   "kind": "integration (live router + coordinator + IoTronic log)",
+   "observed": {
+    "agent": "wamp.error.not_authorized",
+    "iotronic_gets_authorized_board": 12578,
+    "iotronic_gets_rogue_before_after": [
+     0,
+     0
+    ],
+    "rbac_can_i_get_rogue": "no",
+    "reconciler": {
+     "error": "wamp.error.not_authorized",
+     "message": "session (session_id=5225702316593005, authid=\"sdio-reconciler\", authrole=\"reconciler\") is not authorized to call procedure \"sdio.operator.v1.board_status\" on realm \"sdio\""
+    },
+    "rogue_board_id": {
+     "error": "sdio.error.denied",
+     "message": "board ID does not match the provider-recorded board for this Device"
+    },
+    "rogue_device": {
+     "error": "sdio.error.denied",
+     "message": "device is not on the operator allowlist"
+    },
+    "unmapped": {
+     "error": "sdio.error.denied",
+     "message": "no operator board mapping for this resource"
+    }
+   },
+   "result": "pass",
+   "test": "unauthorized device lookup"
+  },
+  {
+   "checks": {
+    "existing mapping unchanged": true,
+    "flow still configured": true,
+    "malformed board id rejected": true,
+    "still eligible": true,
+    "unknown Device rejected": true,
+    "wrong board id rejected": true
+   },
+   "expected": "rejected safely",
+   "kind": "integration (live coordinator)",
+   "observed": {
+    "malformed": {
+     "error": "sdio.error.denied",
+     "message": "board ID does not match the provider-recorded board for this Device"
+    },
+    "mappings": [
+     {
+      "domain_id": "intersection-b",
+      "external_board_id": "6ea93a59-c19a-4084-bcf4-c2373d54a6c1",
+      "managed_uid": "178a76b8-f0e3-4b05-8dac-166e66655869",
+      "provider_scope": "s4t",
+      "resource_id": "sensor-b"
+     }
+    ],
+    "unknown_device": {
+     "error": "sdio.error.denied",
+     "message": "device is not on the operator allowlist"
+    },
+    "wrong_id": {
+     "error": "sdio.error.denied",
+     "message": "board ID does not match the provider-recorded board for this Device"
+    }
+   },
+   "result": "pass",
+   "test": "invalid board mapping"
+  },
+  {
+   "checks": {
+    "B source grant removed": true,
+    "Device still Ready=True": true,
+    "flow not configured": true,
+    "not eligible": true,
+    "operational offline": true
+   },
+   "expected": "reports offline despite Ready=True",
+   "kind": "integration (live IoTronic)",
+   "observed": {
+    "device": {
+     "Ready": "True",
+     "Synced": "True",
+     "board_uuid": "6ea93a59-c19a-4084-bcf4-c2373d54a6c1",
+     "uid": "178a76b8-f0e3-4b05-8dac-166e66655869"
+    },
+    "flow": {
+     "cleanup_complete": false,
+     "configured": false,
+     "data_fresh": false,
+     "decision": "denied",
+     "destination_active": false,
+     "effective_routes": 0,
+     "flow_uid": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e",
+     "generation": 5,
+     "known": true,
+     "reason": "board ineligible: no current board evidence (invalidated: offline: IoTronic board offline)",
+     "route_revision": null,
+     "source_active": false
+    },
+    "ioflow": "Denied/",
+    "seconds_offline_to_source_cut": 0.0,
+    "seconds_pod_gone_to_ineligible": 1.9,
+    "seconds_pod_gone_to_offline": 1.2,
+    "seconds_scale_to_pod_gone": 32.5,
+    "status": {
+     "eligible": false,
+     "epoch": 3,
+     "last_status": "invalidated: offline: IoTronic board offline",
+     "operational_state": "offline",
+     "provisioning_state": "ready"
+    }
+   },
+   "result": "pass",
+   "test": "offline board detection"
+  },
+  {
+   "checks": {
+    "eligible again": true,
+    "flow configured again": true,
+    "new route revision": true,
+    "online again": true
+   },
+   "expected": "operational state recovers",
+   "kind": "integration (live IoTronic)",
+   "observed": {
+    "revision_after": 37,
+    "revision_before": 36,
+    "seconds_online_to_configured": 2.5,
+    "seconds_restore_to_online": 11.9
+   },
+   "result": "pass",
+   "test": "board reconnection"
+  },
+  {
+   "checks": {
+    "coordinator stayed up, no restarts": true,
+    "evidence expired (fail closed)": true,
+    "flow configured again": true,
+    "operational unknown": true,
+    "recovered online": true,
+    "soft failure observed": true,
+    "source grant removed": true
+   },
+   "expected": "controlled failure",
+   "kind": "integration (live; conductor stopped)",
+   "observed": {
+    "revision_after": 39,
+    "seconds_pod_gone_to_soft_failure": 4.2,
+    "seconds_restore_to_online": 7.9,
+    "seconds_scale_to_pod_gone": 31.9,
+    "seconds_soft_to_ineligible": 3.6,
+    "status_during": {
+     "eligible": false,
+     "last_observation_detail": "IoTronic unavailable (URLError)",
+     "last_status": "soft failure; evidence not refreshed (IoTronic unavailable (URLError))",
+     "operational_state": "unknown",
+     "provisioning_state": "ready"
+    }
+   },
+   "result": "pass",
+   "test": "IoTronic API unavailable"
+  },
+  {
+   "checks": {
+    "no route churn": true,
+    "one board with that name": true,
+    "same Device UID": true,
+    "same board UUID": true,
+    "still eligible": true
+   },
+   "expected": "no unintended duplicate resources",
+   "kind": "integration (live provider)",
+   "observed": {
+    "boards_named": 1,
+    "device_after": {
+     "Ready": "True",
+     "Synced": "True",
+     "board_uuid": "6ea93a59-c19a-4084-bcf4-c2373d54a6c1",
+     "uid": "178a76b8-f0e3-4b05-8dac-166e66655869"
+    },
+    "device_before": {
+     "Ready": "True",
+     "Synced": "False",
+     "board_uuid": "6ea93a59-c19a-4084-bcf4-c2373d54a6c1",
+     "uid": "178a76b8-f0e3-4b05-8dac-166e66655869"
+    },
+    "devices_total": 2,
+    "revision": [
+     39,
+     39
+    ]
+   },
+   "result": "pass",
+   "test": "provider restart"
+  },
+  {
+   "checks": {
+    "IOFlow status updated by reconciler": true,
+    "eligible again": true,
+    "flow configured again": true,
+    "new revision after restart": true,
+    "units active": true
+   },
+   "expected": "services recover and resume reconciliation",
+   "kind": "integration (live systemd units)",
+   "observed": {
+    "ioflow": "Configured/40",
+    "revision": [
+     39,
+     40
+    ],
+    "seconds_to_configured": 8.8,
+    "seconds_to_coordinator_answering": 3.4,
+    "seconds_to_eligible": 2.5,
+    "seconds_to_units_active": 0.0,
+    "seconds_total": 23.9
+   },
+   "result": "pass",
+   "test": "management plane restart"
+  },
+  {
+   "expected": "units start at boot",
+   "kind": "not executed",
+   "observed": {
+    "reason": "run scripts/r10_linger_evidence.py after `wsl --shutdown` + restart"
+   },
+   "result": "not-run",
+   "test": "Ubuntu/WSL restart (linger)"
+  }
+ ],
+ "run_id": "20261220T2216Z-specv1"
+}

@@ -1,0 +1,19 @@
+23:28:14 +    0.0s R10 mapping run 20261220T2231Z-mapping (integrated, local host; reference agents on loopback, not Windows agents; no MQTT data)
+23:28:15 +    1.4s preconditions device={"uid": "178a76b8-f0e3-4b05-8dac-166e66655869", "board_uuid": "6ea93a59-c19a-4084-bcf4-c2373d54a6c1", "Ready": "True", "Synced": "True"} mappings={"mappings": [{"domain_id": "intersection-b", "external_board_id": "6ea93a59-c19a-4084-bcf4-c2373d54a6c1", "managed_uid": "178a76b8-f0e3-4b05-8dac-166e66655869", "provider_scope": "s4t", "resource_id": "sensor-b"}], "profile": "integrated"}
+23:28:18 +    4.2s   ok: flow configured (both ACKed) after 2.7s
+23:28:18 +    4.2s M1 remove mapping from the live flow
+23:28:19 +    5.2s   ok: B holds no source grant after 0.5s
+23:28:19 +    5.2s   ok: A holds no destination grant after 0.0s
+23:28:20 +    6.5s   ok: IOFlow reason names the missing mapping after 1.2s
+23:28:21 +    7.1s == mapping removed from live flow: PASS
+23:28:21 +    7.1s M2 incorrect mappings
+23:28:31 +   17.7s == incorrect mapping refused: PASS
+23:28:31 +   17.7s M3 correct mapping
+23:28:33 +   19.4s   ok: eligible after 0.7s
+23:28:34 +   20.0s   ok: flow configured again after 0.6s
+23:28:35 +   21.4s == correct mapping restores flow: PASS
+23:28:35 +   21.4s M4 delete IOFlow, check board survival, re-apply
+23:28:46 +   32.1s == IOFlow deletion preserves board: PASS
+23:28:49 +   35.6s   ok: re-applied IOFlow configured after 3.0s
+23:28:50 +   36.1s re-applied IOFlow configured rev=1 after 3.0s; ioflow=Pending/1
+23:28:50 +   36.6s summary: mapping removed from live flow=pass, incorrect mapping refused=pass, correct mapping restores flow=pass, IOFlow deletion preserves board=pass

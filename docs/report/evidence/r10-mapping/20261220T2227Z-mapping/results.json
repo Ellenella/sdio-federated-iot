@@ -1,0 +1,110 @@
+{
+ "complete": true,
+ "level": "integrated, local host; reference agents on loopback, not Windows agents; no MQTT data",
+ "results": [
+  {
+   "checks": {
+    "A destination withdrawn": true,
+    "B source withdrawn": true,
+    "flow left Configured": true,
+    "reason names missing boardMapping": false,
+    "remove accepted": true
+   },
+   "expected": "grants withdrawn, flow not configured, reason names the missing mapping",
+   "kind": "integration (live coordinator + reference agents)",
+   "observed": {
+    "decision": null,
+    "ioflow": "Denied/",
+    "reason": null,
+    "revision_before": 41,
+    "seconds_to_A_destination_gone": 0.0,
+    "seconds_to_B_source_gone": 0.0,
+    "seconds_to_not_configured": 0.7
+   },
+   "result": "FAIL",
+   "test": "mapping removed from live flow"
+  },
+  {
+   "checks": {
+    "flow still not configured": true,
+    "no grants held": true,
+    "no mapping stored": true,
+    "non-allowlisted device refused": true,
+    "wrong board id refused": true
+   },
+   "expected": "refused; no mapping stored; no grant",
+   "kind": "integration (live coordinator + reference agents)",
+   "observed": {
+    "non_allowlisted": {
+     "error": "sdio.error.denied",
+     "message": "device is not on the operator allowlist"
+    },
+    "reason": null,
+    "wrong_board_id": {
+     "error": "sdio.error.denied",
+     "message": "board ID does not match the provider-recorded board for this Device"
+    }
+   },
+   "result": "pass",
+   "test": "incorrect mapping refused"
+  },
+  {
+   "checks": {
+    "A holds destination": true,
+    "B holds source": true,
+    "new revision": true,
+    "same board id": true,
+    "same managed uid": true,
+    "set accepted": true
+   },
+   "expected": "eligible, configured on a new revision, identity unchanged",
+   "kind": "integration (live coordinator + reference agents)",
+   "observed": {
+    "revision_after": 42,
+    "revision_before": 41,
+    "seconds_eligible_to_configured": 0.5,
+    "seconds_to_eligible": 0.6,
+    "set": {
+     "mapping": {
+      "domain_id": "intersection-b",
+      "external_board_id": "6ea93a59-c19a-4084-bcf4-c2373d54a6c1",
+      "managed_uid": "178a76b8-f0e3-4b05-8dac-166e66655869",
+      "provider_scope": "s4t",
+      "resource_id": "sensor-b"
+     },
+     "ok": true
+    }
+   },
+   "result": "pass",
+   "test": "correct mapping restores flow"
+  },
+  {
+   "checks": {
+    "Device still Ready": true,
+    "IoTronic board online": true,
+    "exactly one board": true,
+    "grants withdrawn": true,
+    "same Device UID": true,
+    "same board UUID": true
+   },
+   "expected": "IOFlow gone after cleanup; Device and board unchanged",
+   "kind": "integration (K3s + Crossplane + IoTronic)",
+   "observed": {
+    "boards": [
+     "6ea93a59-c19a-4084-bcf4-c2373d54a6c1"
+    ],
+    "device_after": {
+     "Ready": "True",
+     "Synced": "True",
+     "board_uuid": "6ea93a59-c19a-4084-bcf4-c2373d54a6c1",
+     "uid": "178a76b8-f0e3-4b05-8dac-166e66655869"
+    },
+    "iotronic_status": "online",
+    "seconds_delete_to_gone": 5.01
+   },
+   "result": "pass",
+   "test": "IOFlow deletion preserves board"
+  }
+ ],
+ "run_id": "20261220T2227Z-mapping"
+}

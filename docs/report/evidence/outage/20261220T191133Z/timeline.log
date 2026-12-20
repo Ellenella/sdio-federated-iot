@@ -1,0 +1,24 @@
+# Live part, printed by scripts/outage_evidence.py before it crashed at the ready-line parse
+# (it matched a replayed log line in another format; fixed after this run). Times UTC.
+2026-12-20T19:11:34.454Z pre: units crossbar/coordinator/reconciler all active; IOFlow Configured r30 configured=True dataFresh=True
+2026-12-20T19:11:34.454Z STOP requested (systemctl --user stop --job-mode=ignore-dependencies sdio-coordinator)
+2026-12-20T19:11:35.033Z stop returned; units sdio-crossbar=active sdio-coordinator=inactive sdio-reconciler=active
+2026-12-20T19:11:35.067Z route before stop: destination intersection-a r30 last renewal 19:11:34.157 lease 8 s, upper expiry bound 19:11:43.157, confirmed lower deadline 19:11:40.157
+2026-12-20T19:11:35.067Z route before stop: source intersection-b r30 last renewal 19:11:34.000 lease 6 s, upper expiry bound 19:11:41.000, confirmed lower deadline 19:11:38.000
+2026-12-20T19:11:35.660Z IOFlow status (coordinator DOWN): Configured r30 configured=True dataFresh=True (unchanged for the whole outage)
+2026-12-20T19:12:35.259Z START requested (systemctl --user start sdio-coordinator); units all active
+# Reconstructed after the crash (sources: coordinator.log, reconciler.log, coordinator DB,
+# fault-watch/20261220T190136Z.jsonl recorder). Coordinator log times converted CET -> UTC.
+2026-12-20T19:12:37.034Z coordinator ready (log: "coordinator ready (contract sdio-spec-v1)")
+2026-12-20T19:12:37.096Z stale_session returned to an agent's old session (expected; restart forgets sessions)
+2026-12-20T19:12:37.923Z stale_session returned to the other agent's old session
+2026-12-20T19:12:38.112Z intersection-a registered again (session b44fe8c7)
+2026-12-20T19:12:38.928Z intersection-b registered again (session e14622ff)
+2026-12-20T19:12:39.077Z IOFlow Denied "source domain not live: intersection-b" (recorder; reconciler logged 19:12:38.388)
+2026-12-20T19:12:41.110Z IOFlow Pending "waiting for previous revision removal/expiry" (reconciler 19:12:40.805)
+2026-12-20T19:12:48.050Z revision 30 routes expired (restart recovery bound: start + max lease 10 s + margin, = 19:12:47.435)
+2026-12-20T19:12:48.093Z destination route r31 created for intersection-a (earliest kept offer 19:12:48.288, lease 9 s)
+2026-12-20T19:12:48.303Z destination install ACK r31 from intersection-a; source route r31 created at the same moment
+2026-12-20T19:12:49.081Z source offered to intersection-b (earliest kept offer, lease 6 s)
+2026-12-20T19:12:49.213Z source install ACK r31 from intersection-b
+2026-12-20T19:12:50.800Z IOFlow Configured r31 configured=True dataFresh=True (recorder; reconciler logged 19:12:50.788)

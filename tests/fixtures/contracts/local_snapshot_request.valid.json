@@ -1,0 +1,6 @@
+{
+  "request_id": "6f1c2a9e-4b7d-4e0a-9c3f-2d8e5b1a7c40",
+  "source_domain": "intersection-b",
+  "capability": "vehicle-count",
+  "schema": "traffic.observation.v1"
+}

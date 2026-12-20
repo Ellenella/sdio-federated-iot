@@ -1,0 +1,6 @@
+# Broker A — PEER (TLS) listener ACL (spec §11.1). Only peer-b exists here.
+# peer-b reads NOTHING and writes only B's ingress prefix at A. Prefix ACLs
+# are not per-flow authorization: DestinationMapper enforces exact
+# UID/revision/lease/schema (spec §11.1).
+user peer-b
+topic write domains/intersection-a/federation/ingress/intersection-b/#

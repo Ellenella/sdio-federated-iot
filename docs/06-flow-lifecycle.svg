@@ -1,0 +1,156 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1948pt" height="924.0812121212122pt" viewBox="0 0 1948.0 924.0812121212122">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 481.86)">
+<title>G</title>
+<polygon fill="white" stroke="transparent" points="-18,18 -18,-481.86 1930,-481.86 1930,18 -18,18" />
+<text text-anchor="middle" x="956" y="-442.26" font-family="DejaVu Sans" font-size="22.00">06  IOFlow lifecycle · configuration and delivery are distinct</text>
+
+<g id="node1" class="node">
+<title>start</title>
+<ellipse fill="#344d61" stroke="#344d61" cx="5.5" cy="-249.86" rx="5.5" ry="5.5" />
+</g>
+
+<g id="node2" class="node">
+<title>pending</title>
+<path fill="#e0efe8" stroke="#617588" d="M206,-270.86C206,-270.86 82,-270.86 82,-270.86 76,-270.86 70,-264.86 70,-258.86 70,-258.86 70,-240.86 70,-240.86 70,-234.86 76,-228.86 82,-228.86 82,-228.86 206,-228.86 206,-228.86 212,-228.86 218,-234.86 218,-240.86 218,-240.86 218,-258.86 218,-258.86 218,-264.86 212,-270.86 206,-270.86" />
+<text text-anchor="middle" x="144" y="-253.06" font-family="DejaVu Sans" font-size="11.00">Pending</text>
+<text text-anchor="middle" x="144" y="-241.06" font-family="DejaVu Sans" font-size="11.00">Resolve dependencies</text>
+</g>
+
+<g id="edge1" class="edge">
+<title>start-&gt;pending</title>
+<path fill="none" stroke="#53687a" d="M11.04,-249.86C19.81,-249.86 40.18,-249.86 62.35,-249.86" />
+<polygon fill="#53687a" stroke="#53687a" points="62.42,-252.48 69.92,-249.86 62.42,-247.23 62.42,-252.48" />
+</g>
+
+<g id="node3" class="node">
+<title>install</title>
+<path fill="#e0efe8" stroke="#617588" d="M517,-359.86C517,-359.86 398,-359.86 398,-359.86 392,-359.86 386,-353.86 386,-347.86 386,-347.86 386,-317.86 386,-317.86 386,-311.86 392,-305.86 398,-305.86 398,-305.86 517,-305.86 517,-305.86 523,-305.86 529,-311.86 529,-317.86 529,-317.86 529,-347.86 529,-347.86 529,-353.86 523,-359.86 517,-359.86" />
+<text text-anchor="middle" x="457.5" y="-342.06" font-family="DejaVu Sans" font-size="11.00">Installing</text>
+<text text-anchor="middle" x="457.5" y="-330.06" font-family="DejaVu Sans" font-size="11.00">Destination ACK first;</text>
+<text text-anchor="middle" x="457.5" y="-318.06" font-family="DejaVu Sans" font-size="11.00">then source ACK</text>
+</g>
+
+<g id="edge2" class="edge">
+<title>pending-&gt;install</title>
+<path fill="none" stroke="#53687a" d="M218.03,-269.32C266.18,-282.15 329.19,-298.93 378.34,-312.03" />
+<polygon fill="#53687a" stroke="#53687a" points="377.88,-314.62 385.8,-314.02 379.23,-309.55 377.88,-314.62" />
+<text text-anchor="middle" x="301.5" y="-308.66" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">eligible + authorized</text>
+</g>
+
+<g id="node6" class="node">
+<title>denied</title>
+<path fill="#f5e0df" stroke="#617588" d="M518,-262.86C518,-262.86 397,-262.86 397,-262.86 391,-262.86 385,-256.86 385,-250.86 385,-250.86 385,-232.86 385,-232.86 385,-226.86 391,-220.86 397,-220.86 397,-220.86 518,-220.86 518,-220.86 524,-220.86 530,-226.86 530,-232.86 530,-232.86 530,-250.86 530,-250.86 530,-256.86 524,-262.86 518,-262.86" />
+<text text-anchor="middle" x="457.5" y="-245.06" font-family="DejaVu Sans" font-size="11.00">Denied / Invalid</text>
+<text text-anchor="middle" x="457.5" y="-233.06" font-family="DejaVu Sans" font-size="11.00">Policy, slot or schema</text>
+</g>
+
+<g id="edge3" class="edge">
+<title>pending-&gt;denied</title>
+<path fill="none" stroke="#53687a" d="M218.03,-247.98C265.83,-246.75 328.26,-245.15 377.26,-243.89" />
+<polygon fill="#53687a" stroke="#53687a" points="377.57,-246.51 385,-243.69 377.43,-241.26 377.57,-246.51" />
+<text text-anchor="middle" x="301.5" y="-249.66" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">rejected</text>
+</g>
+
+<g id="node8" class="node">
+<title>disabled</title>
+<path fill="#e9edf1" stroke="#617588" d="M1900,-210.86C1900,-210.86 1752,-210.86 1752,-210.86 1746,-210.86 1740,-204.86 1740,-198.86 1740,-198.86 1740,-180.86 1740,-180.86 1740,-174.86 1746,-168.86 1752,-168.86 1752,-168.86 1900,-168.86 1900,-168.86 1906,-168.86 1912,-174.86 1912,-180.86 1912,-180.86 1912,-198.86 1912,-198.86 1912,-204.86 1906,-210.86 1900,-210.86" />
+<text text-anchor="middle" x="1826" y="-193.06" font-family="DejaVu Sans" font-size="11.00">Disabled</text>
+<text text-anchor="middle" x="1826" y="-181.06" font-family="DejaVu Sans" font-size="11.00">No effective route remains</text>
+</g>
+
+<g id="edge10" class="edge">
+<title>pending-&gt;disabled</title>
+<path fill="none" stroke="#53687a" d="M187.14,-228.75C245.93,-201.31 356.6,-156.86 456.5,-156.86 456.5,-156.86 456.5,-156.86 1480.5,-156.86 1566.15,-156.86 1663.24,-167.09 1732.46,-176.16" />
+<polygon fill="#53687a" stroke="#53687a" points="1732.14,-178.76 1739.92,-177.15 1732.83,-173.56 1732.14,-178.76" />
+<text text-anchor="middle" x="929" y="-159.66" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">disabled; no active route</text>
+</g>
+
+<g id="node4" class="node">
+<title>ready</title>
+<path fill="#e0efe8" stroke="#617588" d="M823,-366.86C823,-366.86 660,-366.86 660,-366.86 654,-366.86 648,-360.86 648,-354.86 648,-354.86 648,-324.86 648,-324.86 648,-318.86 654,-312.86 660,-312.86 660,-312.86 823,-312.86 823,-312.86 829,-312.86 835,-318.86 835,-324.86 835,-324.86 835,-354.86 835,-354.86 835,-360.86 829,-366.86 823,-366.86" />
+<text text-anchor="middle" x="741.5" y="-349.06" font-family="DejaVu Sans" font-size="11.00">Ready</text>
+<text text-anchor="middle" x="741.5" y="-337.06" font-family="DejaVu Sans" font-size="11.00">Both endpoint ACKs</text>
+<text text-anchor="middle" x="741.5" y="-325.06" font-family="DejaVu Sans" font-size="11.00">DataFresh tracked separately</text>
+</g>
+
+<g id="edge5" class="edge">
+<title>install-&gt;ready</title>
+<path fill="none" stroke="#53687a" d="M529.3,-334.61C562.81,-335.45 603.42,-336.45 640.04,-337.36" />
+<polygon fill="#53687a" stroke="#53687a" points="640.23,-339.99 647.79,-337.56 640.36,-334.75 640.23,-339.99" />
+<text text-anchor="middle" x="589" y="-338.66" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">current ACKs</text>
+</g>
+
+<g id="node7" class="node">
+<title>clean</title>
+<path fill="#fce8c7" stroke="#617588" stroke-dasharray="5,2" d="M1561,-318.86C1561,-318.86 1398,-318.86 1398,-318.86 1392,-318.86 1386,-312.86 1386,-306.86 1386,-306.86 1386,-276.86 1386,-276.86 1386,-270.86 1392,-264.86 1398,-264.86 1398,-264.86 1561,-264.86 1561,-264.86 1567,-264.86 1573,-270.86 1573,-276.86 1573,-276.86 1573,-306.86 1573,-306.86 1573,-312.86 1567,-318.86 1561,-318.86" />
+<text text-anchor="middle" x="1479.5" y="-301.06" font-family="DejaVu Sans" font-size="11.00">Cleanup pending</text>
+<text text-anchor="middle" x="1479.5" y="-289.06" font-family="DejaVu Sans" font-size="11.00">Internal action, not API phase</text>
+<text text-anchor="middle" x="1479.5" y="-277.06" font-family="DejaVu Sans" font-size="11.00">Stop grants; remove / expire</text>
+</g>
+
+<g id="edge6" class="edge">
+<title>install-&gt;clean</title>
+<path fill="none" stroke="#53687a" d="M529.04,-314.41C564.47,-306.05 608.21,-297.11 648,-292.86 910.24,-264.82 1221.72,-276.33 1378.2,-285.2" />
+<polygon fill="#53687a" stroke="#53687a" points="1378.35,-287.84 1385.99,-285.64 1378.65,-282.59 1378.35,-287.84" />
+<text text-anchor="middle" x="929" y="-280.66" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">invalidated</text>
+</g>
+
+<g id="node5" class="node">
+<title>degraded</title>
+<path fill="#fce8c7" stroke="#617588" d="M1204,-431.86C1204,-431.86 1035,-431.86 1035,-431.86 1029,-431.86 1023,-425.86 1023,-419.86 1023,-419.86 1023,-401.86 1023,-401.86 1023,-395.86 1029,-389.86 1035,-389.86 1035,-389.86 1204,-389.86 1204,-389.86 1210,-389.86 1216,-395.86 1216,-401.86 1216,-401.86 1216,-419.86 1216,-419.86 1216,-425.86 1210,-431.86 1204,-431.86" />
+<text text-anchor="middle" x="1119.5" y="-414.06" font-family="DejaVu Sans" font-size="11.00">Degraded</text>
+<text text-anchor="middle" x="1119.5" y="-402.06" font-family="DejaVu Sans" font-size="11.00">Lost dependency or fresh data</text>
+</g>
+
+<g id="edge7" class="edge">
+<title>ready-&gt;degraded</title>
+<path fill="none" stroke="#53687a" d="M835.02,-358.26C844.8,-360.16 854.6,-362.06 864,-363.86 913.75,-373.36 969.03,-383.61 1015.33,-392.1" />
+<polygon fill="#53687a" stroke="#53687a" points="1015.12,-394.73 1022.97,-393.5 1016.07,-389.57 1015.12,-394.73" />
+<text text-anchor="middle" x="929" y="-389.66" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">sensor / peer / control failure</text>
+</g>
+
+<g id="edge9" class="edge">
+<title>ready-&gt;clean</title>
+<path fill="none" stroke="#53687a" d="M835.34,-333.8C974.3,-324.74 1235.28,-307.72 1378.37,-298.39" />
+<polygon fill="#53687a" stroke="#53687a" points="1378.62,-301 1385.94,-297.89 1378.28,-295.76 1378.62,-301" />
+<text text-anchor="middle" x="1119.5" y="-323.66" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">disable / delete / revoke</text>
+</g>
+
+<g id="edge8" class="edge">
+<title>degraded-&gt;clean</title>
+<path fill="none" stroke="#53687a" d="M1216.07,-399.4C1259.98,-392.25 1312.14,-381.03 1357,-363.86 1383.99,-353.53 1411.88,-337.45 1434.12,-323.1" />
+<polygon fill="#53687a" stroke="#53687a" points="1435.7,-325.21 1440.54,-318.91 1432.83,-320.81 1435.7,-325.21" />
+<text text-anchor="middle" x="1301" y="-395.66" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">withdraw invalid binding</text>
+</g>
+
+<g id="edge4" class="edge">
+<title>denied-&gt;pending</title>
+<path fill="none" stroke="#53687a" d="M384.79,-227.42C375.15,-225.95 365.36,-224.69 356,-223.86 307.75,-219.57 295.07,-217.83 247,-223.86 240.08,-224.73 232.95,-225.91 225.83,-227.31" />
+<polygon fill="#53687a" stroke="#53687a" points="224.94,-224.81 218.12,-228.89 226,-229.95 224.94,-224.81" />
+<text text-anchor="middle" x="301.5" y="-226.66" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">corrected intent / policy</text>
+</g>
+
+<g id="edge12" class="edge">
+<title>clean-&gt;pending</title>
+<path fill="none" stroke="#53687a" d="M1425.06,-264.69C1337.63,-221.85 1157.35,-140.27 994,-108.86 667.89,-46.14 543.66,23.4 247,-125.86 205.97,-146.5 175.49,-191.95 158.99,-221.71" />
+<polygon fill="#53687a" stroke="#53687a" points="156.55,-220.7 155.29,-228.55 161.17,-223.2 156.55,-220.7" />
+<text text-anchor="middle" x="741.5" y="-87.66" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">cleanup complete;</text>
+<text text-anchor="middle" x="741.5" y="-77.66" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">intent still enabled</text>
+</g>
+
+<g id="edge11" class="edge">
+<title>clean-&gt;disabled</title>
+<path fill="none" stroke="#53687a" d="M1571.92,-264.79C1626.36,-248.67 1694.75,-228.42 1746.7,-213.04" />
+<polygon fill="#53687a" stroke="#53687a" points="1747.48,-215.55 1753.92,-210.9 1745.99,-210.51 1747.48,-215.55" />
+<text text-anchor="middle" x="1656.5" y="-255.66" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">ACKs or expiry; disabled</text>
+</g>
+
+<g id="edge13" class="edge">
+<title>disabled-&gt;pending</title>
+<path fill="none" stroke="#53687a" d="M1766.87,-168.79C1749.09,-162.81 1729.38,-156.63 1711,-151.86 1650.59,-136.17 1634.65,-135.58 1573,-125.86 1049.71,-43.31 909.32,46.88 385,-28.86 321.92,-37.97 297.05,-28.39 247,-67.86 196.2,-107.91 166.64,-180.66 153.4,-220.99" />
+<polygon fill="#53687a" stroke="#53687a" points="150.75,-220.66 150.97,-228.6 155.76,-222.25 150.75,-220.66" />
+<text text-anchor="middle" x="929" y="-23.66" font-family="DejaVu Sans" font-size="9.00" fill="#344d61">re-enabled</text>
+</g>
+</g>
+<rect x="0" y="499.86" width="1948.0" height="42" fill="#e8f3f5" /><text x="974.0" y="525.86" font-size="13" font-family="Consolas, DejaVu Sans Mono, monospace" fill="#193247" text-anchor="middle" font-weight="normal">FlowPhase = Pending | Installing | Ready | Degraded | Denied | Invalid | Disabled      configured, dataFresh, cleanupComplete : bool      Cleanup is internal.</text><g transform="translate(0 541.86) scale(1.4757575757575758)" id="integration"><rect x="0" y="0" width="1320.0" height="259" fill="#ebf3f6" rx="9" /><text x="22" y="37" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="bold">Board evidence and IOFlow status · integrated profile</text><rect x="22.0" y="56" width="401.3333333333333" height="181" fill="white" rx="9" /><text x="37.0" y="89" fill="#096659" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold">Before admission</text><text x="37.0" y="122" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Unverified → Pending</text><text x="37.0" y="151" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Policy refusal → Denied</text><text x="37.0" y="180" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Malformed mapping → Invalid</text><text x="429.3333333333333" y="150" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="bold">→</text><rect x="459.3333333333333" y="56" width="401.3333333333333" height="181" fill="white" rx="9" /><text x="474.3333333333333" y="89" fill="#096659" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold">While active</text><text x="474.3333333333333" y="122" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Proof lost → Degraded</text><text x="474.3333333333333" y="151" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Stop renewals and remove grants.</text><text x="474.3333333333333" y="180" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Local timing survives expiry.</text><text x="866.6666666666666" y="150" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="bold">→</text><rect x="896.6666666666666" y="56" width="401.3333333333333" height="181" fill="white" rx="9" /><text x="911.6666666666666" y="89" fill="#096659" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold">Recovery or deletion</text><text x="911.6666666666666" y="122" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Reverify → destination ACK → source ACK</text><text x="911.6666666666666" y="151" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Rebind with a new revision.</text><text x="911.6666666666666" y="180" fill="#233e54" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal">Flow deletion preserves the board.</text></g></svg>

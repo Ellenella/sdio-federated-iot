@@ -21,7 +21,7 @@ Stack state:   2026-12-20 17:15: survived a real `wsl --shutdown` (linger on, no
 | M2 | Real Crossbar: `crossbar check`, join, allowed/denied matrix | **done**, host-mode | host-mode (loopback) |
 | M3 | Full route lifecycle through K8s → reconciler → Crossbar → coordinator → agents | **done**, host-mode | host-mode with K3s |
 | M4 | Lab deployment: real CA/tickets, LAN listener, launcher | **done, running** | WSL-local probes only |
-| M5 | Windows A/B connection (firewall, hosts, real agents) | **not started**: needs the Windows owners (§4, §5) | — |
+| M5 | Windows A/B connection (firewall, hosts, real agents) | **in progress** (2026-12-20): Windows A owner doing step 3–6 on PC A; B's files go by USB (§5) | — |
 | M6 | E1–E4 integration experiments | not started (needs M5) | — |
 | M7 | R09/R10 provider + joined lifecycle | **R09 done**; **R10 done locally** (2026-12-20, `docs/report/evidence/r10/README.md`: T1–T9 pass; T10 WSL restart (linger) pass in run `20261220T161524Z-linger`) | integrated, local K3s, reference agents |
 
@@ -59,6 +59,7 @@ Stack state:   2026-12-20 17:15: survived a real `wsl --shutdown` (linger on, no
 | URL | `wss://sdio-mgmt.lab:8443/ws` |
 | Realm | `sdio` |
 | A's LAN address (WSL mirrored, today) | **10.174.114.82** |
+| B's LAN address (reported 2026-12-20) | **10.174.114.56** (the only source allowed to 8443 once A's Hyper-V rule is in) |
 | CA cert | `~/.config/sdio/tls/ca.crt` (public; copy it to A and B) |
 | CA SHA-256 | `77:90:9A:EC:EB:14:C3:1C:BF:EA:07:FE:3D:4D:BC:58:3A:6E:0C:8C:75:72:06:C2:CF:E8:1B:49:39:E4:06:11` |
 | Server cert | SAN `DNS:sdio-mgmt.lab` only, valid until 2027-03-17 |
@@ -71,8 +72,8 @@ If A's address changes: `scripts/sdio_mgmt.sh stop && scripts/sdio_mgmt.sh rende
 ## 5. Connection checklist (do in order)
 
 **Ubuntu owner (this PC, WSL):**
-1. `sudo systemctl disable --now mosquitto` (needs your password; rollback `sudo systemctl enable --now mosquitto`). This frees 127.0.0.1:1883 for A's native Mosquitto.
-2. Copy `ca.crt` + each domain's ticket file to its owner out of band.
+1. ~~`sudo systemctl disable --now mosquitto`~~ **done** (checked 2026-12-20: inactive, disabled; rollback `sudo systemctl enable --now mosquitto`). 127.0.0.1:1883 is free for A's native Mosquitto.
+2. Copy `ca.crt` + each domain's ticket file to its owner out of band. **B: the user copies `ca.crt` + `intersection-b.ticket` to PC B by USB.** CA, server certificate and tickets stay unchanged (agreed 2026-12-20).
 
 **Windows A owner (admin PowerShell, on this same PC):**
 3. Read-only reports from `exposure-and-certificate-plan.md` §3: Hyper-V firewall state and the 1883/1884/8443 listeners.
@@ -82,7 +83,7 @@ If A's address changes: `scripts/sdio_mgmt.sh stop && scripts/sdio_mgmt.sh rende
    `python sdio_ref_agent.py probe --url wss://sdio-mgmt.lab:8443/ws --ca ca.crt --domain intersection-a --ticket-file intersection-a.ticket` → expect `"passed": true`.
 
 **Windows B owner:**
-7. Report B's current IP (A needs it for step 5) and add `10.174.114.82  sdio-mgmt.lab` to B's hosts file.
+7. ~~Report B's current IP~~ **10.174.114.56**. Add `10.174.114.82  sdio-mgmt.lab` to B's hosts file.
 8. `Test-NetConnection 10.174.114.82 -Port 8443` must succeed. `-Port 6443`, `-Port 80` and `-Port 10250` must **fail**.
 9. Run the same probe as step 6 with `--domain intersection-b` → `"passed": true`.
 10. Wire `wamp_client.py` / `agent.py` to the contract (§6). Until then, `sdio_ref_agent.py agent --domain intersection-b --export sensor-b` can stand in for management-only checks (it moves no MQTT data).
@@ -103,7 +104,7 @@ If A's address changes: `scripts/sdio_mgmt.sh stop && scripts/sdio_mgmt.sh rende
 
 ## 7. Approvals: given and remaining
 
-Given on 2026-12-17 and used: venv install, loopback test router, CRD/RBAC/example apply, deletion of the old config.json, lab CA + tickets, Crossbar on LAN IP:8443. **Mosquitto disable: approved, but it needs your sudo password (step 1).**
+Given on 2026-12-17 and used: venv install, loopback test router, CRD/RBAC/example apply, deletion of the old config.json, lab CA + tickets, Crossbar on LAN IP:8443. Mosquitto disable: done. Windows A already has a Defender rule allowing Broker A TLS 8883 from B (Windows A owner's change, not made from WSL).
 
 Still needed: Hyper-V firewall change (Windows A owner), git push. (Auto-start via systemd user units + linger is done and verified across a WSL restart.)
 

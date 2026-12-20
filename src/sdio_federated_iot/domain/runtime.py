@@ -16,21 +16,12 @@ from ..common.config import DomainConfig, load_domain_config
 from ..common.logging import EventLogger
 from ..common.secrets import SecretError, resolve_mqtt_credentials, resolve_path, resolve_text_secret, role_ref
 from .agent import CAPABILITY, SCHEMA, AgentConfig, DomainAgent
-from .coordinator_v1 import CoordinatorV1Port
 from .destination import DestinationEndpoint
 from .forwarder import SourceForwarder
 from .input_mapper import DestinationMapper
 from .mqtt_client import LocalBus, MqttSettings, PahoMqttClient
 from .request import SnapshotResponder
-from .wamp_client import (
-    CONTRACTS,
-    COORDINATOR_V1,
-    SPEC,
-    AutobahnWampClient,
-    FederationError,
-    FederationPort,
-    WampSettings,
-)
+from .wamp_client import AutobahnWampClient, FederationError, WampSettings
 
 log = logging.getLogger("sdio")
 
@@ -98,21 +89,14 @@ async def run_agent(cfg: dict, env: Mapping[str, str], stop: asyncio.Event) -> N
     local = PahoMqttClient(local_settings(cfg, env, "agent"))
     peers = peer_settings(cfg, env)
     wamp_config = wamp_settings(cfg, env)
-    # Router dialect: Ubuntu's running coordinator by default; "spec" keeps the
-    # section 8 names and WAMP-CRA (used by the stub-coordinator tests).
-    contract = env.get("SDIO_WAMP_CONTRACT", COORDINATOR_V1)
-    if contract not in CONTRACTS:
-        raise ConfigError(f"SDIO_WAMP_CONTRACT must be one of {', '.join(CONTRACTS)}")
-    if contract == SPEC:
-        wamp_config = replace(wamp_config, authmethod="wampcra")
+    # Amendment A1: ticket login. SDIO_WAMP_AUTHMETHOD=wampcra is for stub routers in tests.
+    authmethod = env.get("SDIO_WAMP_AUTHMETHOD", "ticket")
+    if authmethod not in ("ticket", "wampcra"):
+        raise ConfigError("SDIO_WAMP_AUTHMETHOD must be ticket or wampcra")
+    wamp_config = replace(wamp_config, authmethod=authmethod)
 
     clock = SystemClock()
-    wamp = AutobahnWampClient(cfg.domain_id, contract=contract)
-    federation: FederationPort = wamp
-    if contract == COORDINATOR_V1:  # translate to Ubuntu's wire; the agent keeps the spec shapes
-        endpoints = {target: (s.host, s.port) for target, s in peers.items()}
-        endpoints[cfg.domain_id] = (cfg.mqtt.peer_advertised_host, cfg.mqtt.peer_port)
-        federation = CoordinatorV1Port(wamp, cfg.domain_id, endpoints)
+    federation = AutobahnWampClient(cfg.domain_id)
     agent: DomainAgent
     bus = LocalBus(local)
     destination = DestinationEndpoint(
@@ -138,15 +122,14 @@ async def run_agent(cfg: dict, env: Mapping[str, str], stop: asyncio.Event) -> N
         forwarder=forwarder,
         destination=destination,
     )
-    read_local = agent.read_local
-    wamp.set_read_local(CoordinatorV1Port.wrap_read_local(read_local) if contract == COORDINATOR_V1 else read_local)
-    wamp.on_session_lost = agent.session_lost
+    federation.set_read_local(agent.read_local)
+    federation.on_session_lost = agent.session_lost
 
     async def join() -> None:
         delay = 1.0
         while not stop.is_set():
             try:
-                await wamp.connect(wamp_config)
+                await federation.connect(wamp_config)
                 log.info("joined WAMP realm %s", wamp_config.realm)
                 return  # later reconnects are handled by Autobahn
             except FederationError as exc:
@@ -173,5 +156,5 @@ async def run_agent(cfg: dict, env: Mapping[str, str], stop: asyncio.Event) -> N
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
-        await wamp.close()
+        await federation.close()
         await local.close()

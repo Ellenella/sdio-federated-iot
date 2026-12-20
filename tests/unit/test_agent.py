@@ -71,6 +71,33 @@ class AgentTest(unittest.IsolatedAsyncioTestCase):
         await rig.agent.poll()
         self.assertIsNone(rig.agent.session_id)
 
+    async def test_successful_ack_is_sent_once_per_revision_and_session(self):
+        """Amendment A2: renewals of an ACKed revision send no further ACK."""
+        import uuid
+
+        from sdio_federated_iot.common.models import Ack, AckResult, Operation, Role
+
+        rig = Rig()
+        await rig.ready()
+
+        def ack(revision, result=AckResult.OK):
+            return Ack(session_id=uuid.UUID(rig.agent.session_id), uid="flow-1", revision=revision,
+                       role=Role.DESTINATION, operation=Operation.INSTALL, result=result, reason=None)
+
+        before = len(rig.federation.acks)
+        rig.agent._queue(ack(1))
+        await rig.agent.flush_acks()
+        rig.agent._queue(ack(1))  # same-revision renewal
+        await rig.agent.flush_acks()
+        self.assertEqual(len(rig.federation.acks), before + 1)
+        rig.agent._queue(ack(2))  # a new revision is ACKed
+        await rig.agent.flush_acks()
+        self.assertEqual(len(rig.federation.acks), before + 2)
+        await rig.agent.register()  # a new session ACKs again
+        rig.agent._queue(ack(2))
+        await rig.agent.flush_acks()
+        self.assertEqual(len(rig.federation.acks), before + 3)
+
     async def test_read_local_and_health(self):
         rig = Rig()
         await rig.ready()

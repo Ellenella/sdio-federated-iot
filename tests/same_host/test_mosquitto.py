@@ -221,7 +221,7 @@ class RealMosquittoTest(unittest.TestCase):
         env = dict(os.environ, AGENT_MQTT_CREDENTIALS=creds("agent-b", self.pw["agent-b"]),
                    REQUESTER_MQTT_CREDENTIALS=creds("requester-b", self.pw["requester-b"]),
                    PEER_B_MQTT_CREDENTIALS=creds("peer-b", self.peer_pw["peer-b"]),
-                   WAMP_SECRET=secret_file("wamp.secret", SECRET), SDIO_WAMP_CONTRACT="spec", LAB_CA_PATH=str(both_ca),
+                   WAMP_SECRET=secret_file("wamp.secret", SECRET), SDIO_WAMP_AUTHMETHOD="wampcra", LAB_CA_PATH=str(both_ca),
                    PYTHONPATH=str(ROOT / "src"), PYTHONDONTWRITEBYTECODE="1")
         reader, got, _ = paho("agent-a", self.peer_pw["agent-a"], self.peer.port, self.ca)
         reader.subscribe(f"{INGRESS}/#", 1)

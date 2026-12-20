@@ -102,7 +102,7 @@ class WampLoopbackTest(unittest.IsolatedAsyncioTestCase):
             return exc.code
 
     async def test_join_call_register_rejoin_close(self):
-        client = AutobahnWampClient("intersection-b", timeout=1.0, contract="spec")
+        client = AutobahnWampClient("intersection-b", timeout=1.0)
         lost = []
         client.on_session_lost = lambda: lost.append(1)
 
@@ -141,7 +141,7 @@ class WampLoopbackTest(unittest.IsolatedAsyncioTestCase):
             (f"wss://127.0.0.1:{self.port}/ws", self.ca, SECRET),
             (self.url, self.ca, "wrong"),
         ):
-            client = AutobahnWampClient("intersection-b", timeout=0.6, contract="spec")
+            client = AutobahnWampClient("intersection-b", timeout=0.6)
             with self.assertRaises(FederationError):
                 await client.connect(WampSettings(url, "sdio", "domain-b", secret, ca, authmethod="wampcra"))
             self.assertFalse(client.joined.is_set())

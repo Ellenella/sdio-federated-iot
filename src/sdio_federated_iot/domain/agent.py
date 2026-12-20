@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import uuid
 from dataclasses import dataclass, field
 from typing import TypeVar
@@ -37,6 +38,7 @@ from .forwarder import MAX_AGE_SECONDS, SourceForwarder, is_fresh
 from .mqtt_client import Message, MessagingPort
 from .wamp_client import FederationError, FederationPort
 
+log = logging.getLogger("sdio.agent")
 CAPABILITY = "vehicle-count"
 SCHEMA = "traffic.observation.v1"
 _M = TypeVar("_M")
@@ -92,6 +94,7 @@ class DomainAgent:
         self._grants: dict[str, _Grant] = {}  # source routes, keyed by uid
         self._retired: dict[str, int] = {}
         self._acks: dict[tuple[str, int, str, str], dict] = {}
+        self._acked: set[tuple[str, int, str, str]] = set()  # successful ACKs this session
         self._latest: tuple[Observation, float] | None = None
         self._revoked_exports: set[str] = set()
         self.invalid_assignments = 0
@@ -158,8 +161,10 @@ class DomainAgent:
         self._grants.clear()
         self._retired.clear()
         self._acks.clear()
+        self._acked.clear()
         self._epoch += 1
         self.session_id = session
+        log.info("register ok: session %s, poll every %ss", session[:8], reply.poll_interval_seconds)
         if self._forwarder:
             await self._forwarder.set_session(session)
         if self._destination:  # A's endpoint keeps a same-revision route dormant (contract C7)
@@ -196,13 +201,19 @@ class DomainAgent:
             try:
                 reply = await self._federation.poll(request)
             except FederationError as exc:  # NOT an empty assignment set
+                log.warning("poll error %s (not an empty set; deadlines kept)", exc.code)
                 if exc.code == "sdio.error.stale_session" and epoch == self._epoch:
                     self.session_lost()
                 return False
             if epoch != self._epoch or reply.get("session_id") != session:
+                log.warning("poll reply ignored: stale session or superseded")
                 return False  # stale in-flight response
             if not isinstance(reply.get("assignments"), list):
+                log.warning("poll reply ignored: no assignment list")
                 return False
+            log.info("poll ok: %d assignment(s) %s", len(reply["assignments"]),
+                     [(a.get("role"), str(a.get("uid"))[:8], a.get("revision"), a.get("lease_seconds"))
+                      for a in reply["assignments"] if isinstance(a, dict)])
             await self.apply_assignments(reply, poll_started=started)
             await self.flush_acks()
             return True
@@ -269,7 +280,10 @@ class DomainAgent:
                    operation=operation, result=AckResult.OK, reason=None)
 
     def _queue(self, ack: Ack) -> None:
-        self._acks[(ack.uid, ack.revision, ack.role.value, ack.operation.value)] = _wire(ack)
+        key = (ack.uid, ack.revision, ack.role.value, ack.operation.value)
+        if ack.result is AckResult.OK and key in self._acked:
+            return  # amendment A2: one successful ACK per revision; renewals need none
+        self._acks[key] = _wire(ack)
 
     async def _remove(self, uid: str) -> None:
         grant = self._grants.pop(uid, None)
@@ -287,14 +301,22 @@ class DomainAgent:
         for key in list(self._acks):
             if self.session_id is None:
                 return
+            ack = self._acks[key]
             try:
-                await self._federation.ack(self._acks[key])
+                await self._federation.ack(ack)
             except FederationError as exc:
+                log.warning("ack %s %s r%s %s -> %s", ack["operation"], ack["role"], ack["revision"],
+                            str(ack["uid"])[:8], exc.code)
                 if exc.code == "sdio.error.stale_session":
                     self.session_lost()
                     return
                 if exc.code != "sdio.error.stale_revision":
                     continue  # retry later; ACKs are idempotent
+            else:
+                log.info("ack %s %s r%s %s ok (%s)", ack["operation"], ack["role"], ack["revision"],
+                         str(ack["uid"])[:8], ack["result"])
+                if ack["result"] == AckResult.OK.value:
+                    self._acked.add(key)
             self._acks.pop(key, None)
 
     async def expire(self) -> None:
@@ -354,7 +376,8 @@ class DomainAgent:
                     try:
                         await self.register()
                         backoff = 1.0
-                    except FederationError:
+                    except FederationError as exc:
+                        log.warning("register error %s; retry in %.0f s", exc.code, backoff)
                         delay, backoff = backoff, min(backoff * 2, 10.0)
                 else:
                     await self.poll()

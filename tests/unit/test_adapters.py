@@ -137,7 +137,7 @@ class FakeSession:
 
 class WampAdapterTest(unittest.IsolatedAsyncioTestCase):
     async def test_exact_uris_timeout_and_no_session(self):
-        wamp, session = AutobahnWampClient(B, timeout=0.05, contract="spec"), FakeSession()
+        wamp, session = AutobahnWampClient(B, timeout=0.05), FakeSession()
         with self.assertRaises(FederationError):
             await wamp.poll({})
 
@@ -154,13 +154,13 @@ class WampAdapterTest(unittest.IsolatedAsyncioTestCase):
             await wamp.ack({})
         self.assertEqual(caught.exception.code, "sdio.error.timeout")
 
-    async def test_default_contract_is_ubuntu_coordinator_v1(self):
-        wamp, session = AutobahnWampClient(B, timeout=0.05), FakeSession()
-        wamp.set_read_local(lambda request: None)
-        await wamp.attach(session)
-        await wamp.poll({})
-        self.assertEqual(session.calls, ["sdio.coordinator.v1.poll_assignments"])
-        self.assertEqual(session.registered, ["sdio.agent.v1.intersection-b.read_local"])
+    async def test_ticket_is_the_default_login(self):
+        from sdio_federated_iot.domain.wamp_client import _authentication
+
+        settings = WampSettings("wss://x", "sdio", "intersection-b", "t", "ca")
+        self.assertEqual(_authentication(settings), {"ticket": {"authid": "intersection-b", "ticket": "t"}})
+        cra = WampSettings("wss://x", "sdio", "intersection-b", "t", "ca", authmethod="wampcra")
+        self.assertIn("wampcra", _authentication(cra))
 
     async def test_plain_ws_refused(self):
         with self.assertRaises(FederationError):

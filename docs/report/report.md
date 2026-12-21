@@ -285,18 +285,18 @@ An AI assistant (Claude) was used.
 
 ## Appendix A. Requirement status
 
-| Requirement | Highest environment tested | Status |
-| --- | --- | --- |
-| R01 Local independence | Two-PC (60 s outages) | Partially verified |
-| R02 Discovery by capability | Automated; permission check from both PCs | Partially verified |
-| R03 One-shot remote read | Automated | Partially verified |
-| R04 Declarative binding | Two-PC | Verified |
-| R05 Direct B-to-A data | Two-PC | Verified |
-| R06 Sharing permissions | Two-PC | Verified |
-| R07 Disable or delete at runtime | Two-PC (disable), Ubuntu (delete) | Verified in the environments shown |
-| R08 Recovery from failures | Two-PC | Verified for sensor and coordinator failure |
-| R09 Provider and virtual board | Ubuntu | Verified |
-| R10 Board identity bound to the flow | Two-PC (authorization), Ubuntu (failures) | Partially verified |
+| Requirement | Highest environment tested | Status | detail status
+| --- | --- | --- | --- |
+| R01 Local independence | Two-PC (60 s outages) | Partially verified | Ten-minute test remaining |
+| R02 Discovery by capability | Automated; permission check from both PCs | Partially verified | Full two-PC result verification remaining | 
+| R03 One-shot remote read | Automated | Partially verified | Two-PC experiment remaining |
+| R04 Declarative binding | Two-PC | Verified | completed |
+| R05 Direct B-to-A data | Two-PC | Verified | completed |
+| R06 Sharing permissions | Two-PC | Verified | completed |
+| R07 Disable or delete at runtime | Two-PC (disable), Ubuntu (delete) | Verified in the environments shown | Two-PC deletion remaining |
+| R08 Recovery from failures | Two-PC | Verified for sensor and coordinator failure | completed |
+| R09 Provider and virtual board | Ubuntu | Verified | completed |
+| R10 Board identity bound to the flow | Two-PC (authorization), Ubuntu (failures) | Partially verified | Positive path completed, two PC failure cases remaining |
 
 ## Appendix B. Evidence
 

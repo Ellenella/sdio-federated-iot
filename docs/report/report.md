@@ -118,7 +118,7 @@ An operator maps the resource `intersection-b/sensor-b` to a Crossplane `Device`
 
 | Label | Environment | Used for |
 | --- | --- | --- |
-| **Two-PC** | Both Windows PCs on one hotspot LAN, real agents, board verification active | Flow activation, revocation, sensor failure, coordinator outage |
+| **Two PC** | Both Windows PCs on one hotspot LAN, real agents, board verification active | Flow activation, revocation, sensor failure, coordinator outage |
 | **Ubuntu** | Real Crossplane, provider, IoTronic and Lightning-Rod, with reference agents and no MQTT data | Board lifecycle, mapping changes, board failure, flow deletion, router recovery |
 | **Automated** | Unit and loopback tests | Regression only; not counted as experimental evidence |
 

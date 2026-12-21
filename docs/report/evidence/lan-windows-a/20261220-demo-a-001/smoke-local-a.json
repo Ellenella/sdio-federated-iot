@@ -1,0 +1,16 @@
+﻿{"probe": "sensor writes own observation", "topic": "domains/intersection-a/resources/sensor-a/observations", "expected": true, "delivered": true, "pass": true}
+{"probe": "sensor forges stable input", "topic": "domains/intersection-a/controllers/controller-a/inputs/upstream-traffic", "expected": false, "delivered": false, "pass": true}
+{"probe": "sensor forges light command", "topic": "domains/intersection-a/actuators/light-a/commands", "expected": false, "delivered": false, "pass": true}
+{"probe": "controller commands own light", "topic": "domains/intersection-a/actuators/light-a/commands", "expected": true, "delivered": true, "pass": true}
+{"probe": "controller forges stable input", "topic": "domains/intersection-a/controllers/controller-a/inputs/upstream-traffic", "expected": false, "delivered": false, "pass": true}
+{"probe": "controller forges observation", "topic": "domains/intersection-a/resources/sensor-a/observations", "expected": false, "delivered": false, "pass": true}
+{"probe": "light writes own state", "topic": "domains/intersection-a/actuators/light-a/state", "expected": true, "delivered": true, "pass": true}
+{"probe": "light forges own command", "topic": "domains/intersection-a/actuators/light-a/commands", "expected": false, "delivered": false, "pass": true}
+{"probe": "agent writes stable input", "topic": "domains/intersection-a/controllers/controller-a/inputs/upstream-traffic", "expected": true, "delivered": true, "pass": true}
+{"probe": "agent writes input status", "topic": "domains/intersection-a/controllers/controller-a/inputs/upstream-traffic/status", "expected": true, "delivered": true, "pass": true}
+{"probe": "agent forges light command", "topic": "domains/intersection-a/actuators/light-a/commands", "expected": false, "delivered": false, "pass": true}
+{"probe": "requester sends snapshot request", "topic": "domains/intersection-a/requests/snapshot", "expected": true, "delivered": true, "pass": true}
+{"probe": "requester forges stable input", "topic": "domains/intersection-a/controllers/controller-a/inputs/upstream-traffic", "expected": false, "delivered": false, "pass": true}
+{"probe": "agent answers snapshot", "topic": "domains/intersection-a/responses/snapshot/00000000-0000-0000-0000-000000000001", "expected": true, "delivered": true, "pass": true}
+{"check": "anonymous connect refused", "pass": true}
+{"check": "wrong password refused", "pass": true}

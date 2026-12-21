@@ -1,0 +1,6 @@
+Dec 21 01:25:01 avahi-daemon[246]: Joining mDNS multicast group on interface eth1.IPv4 with address 10.136.122.82.
+Dec 21 01:25:01 avahi-daemon[246]: Registering new address record for 10.136.122.82 on eth1.IPv4.
+Dec 21 01:48:37 avahi-daemon[246]: Leaving mDNS multicast group on interface eth1.IPv4 with address 10.136.122.82.
+Dec 21 01:48:37 avahi-daemon[246]: Withdrawing address record for 10.136.122.82 on eth1.
+Dec 21 01:48:58 avahi-daemon[246]: Joining mDNS multicast group on interface eth1.IPv4 with address 10.174.114.82.
+Dec 21 01:48:58 avahi-daemon[246]: Registering new address record for 10.174.114.82 on eth1.IPv4.

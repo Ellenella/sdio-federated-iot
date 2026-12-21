@@ -1,9 +1,8 @@
 # Live demonstration runbook: Kubernetes → Crossplane → Stack4Things → SDI/O → direct B→A MQTT
 
-Date: 2026-12-20. Status: the Ubuntu steps were run on this host on 2026-12-20 with the
-outputs shown, unless a step is marked **(not yet run with the Windows agents)**. The Windows
-commands come unchanged from Windows A's and Windows B's demo script in
-[presentation.md](presentation.md); Ubuntu does not own or change them.
+Date: 2026-12-21. This is the only copy of the demonstration commands; the slides are in
+[presentation.md](presentation.md). The Ubuntu steps were run on this host on 2026-12-20 with the
+outputs shown, unless a step is marked **(not yet run with the Windows agents)**.
 
 Three terminals: **U** = Ubuntu WSL2 on PC A (`cd ~/DS/sdio-federated-iot`), **A** = Windows A
 PowerShell, **B** = Windows B PowerShell.
@@ -16,7 +15,7 @@ Names used below are the installed ones:
 | Management config | `~/.config/sdio/management.toml` (`run_profile = "integrated"`) |
 | Logs | `~/.local/state/sdio/logs/{crossbar,coordinator,reconciler}.log` |
 | SQLite (coordinator only) | `~/.local/state/sdio/coordinator.sqlite3` |
-| IOFlow | `sdio/b-sensor-to-a-remote-1` (`kubernetes/examples-ioflow-b-to-a.yaml`). UID `65715128-852b-4676-965a-4bc5cba2d64f` since 2026-12-20 23:28 CET (re-applied in the R10 mapping run), so the next revision is 2 (the old flow ended at r42) |
+| IOFlow | `sdio/b-sensor-to-a-remote-1` (`kubernetes/examples-ioflow-b-to-a.yaml`). UID `65715128-852b-4676-965a-4bc5cba2d64f` since 2026-12-20 23:28 CET (re-applied in the R10 mapping run), last used revision 5, so the next is 6 (the old flow ended at r42) |
 | Crossplane managed resource | `devices.iot.s4t.crossplane.io/sdio-r09-board-1` (cluster-scoped) |
 | Provider | `deploy/provider-s4t` in namespace `sdio-s4t-provider`; ProviderConfig `s4t-provider-domain` |
 | Stack4Things (namespace `default`) | `iotronic-conductor`, `iotronic-wagent`, `keystone`, `crossbar`, `iotronic-db`, `rabbitmq`, `lightning-rod-r09` |
@@ -29,6 +28,22 @@ Define once in **U**:
 cd ~/DS/sdio-federated-iot
 OP='env -u PYTHONPATH .venv/bin/python scripts/sdio_operator.py'
 ```
+
+---
+
+## Presenter sequence (about 10 min)
+
+One operator per PC. Do §§0–5 before the audience arrives. Keep both PCs close to the hotspot.
+
+| Step | Time | Section | What to show |
+|---|---|---|---|
+| 1. Infrastructure identity | 2 min | §§2–4 | the same board ID in Crossplane, IoTronic and the SDI/O mapping |
+| 2. Live flow | 2 min | §6 | `Configured`, `dataFresh=true`; Controller A in `LOCAL_PLUS_REMOTE` |
+| 3. Revoke and re-enable | 3 min | §9 | A goes to `LOCAL_ONLY`, its light keeps cycling, then a new revision |
+| 4. Management outage | 3 min | §10 | the lease expires on A, then the flow recovers |
+
+Describe the access-control results (report §6.1); do not run them live. §§7–8 are optional and need
+both Windows operators' agreement, because they have been rehearsed only with reference agents.
 
 ---
 
@@ -127,7 +142,7 @@ operator role exists only on the local Unix socket.
 The joined view (**Device → IoTronic board → resource key → flow**) is this `status` output.
 The IoTronic UI is not deployed; see §11.
 
-## 5. Edge startup (A and B), from presentation.md
+## 5. Edge startup (A and B)
 
 Before the audience arrives:
 1. Both PCs on the hotspot: A `10.174.114.82`, B `10.174.114.56`.
@@ -242,6 +257,8 @@ UID, which is configured on a new revision.
 
 ## 10. Management outage (U), measured twice on two PCs
 
+`--job-mode=ignore-dependencies` guarantees that only the coordinator stops.
+
 ```bash
 systemctl --user stop --job-mode=ignore-dependencies sdio-coordinator
 # about 60 s later
@@ -253,6 +270,16 @@ Expected: `ManagementUnreachable` at once, then A's route expires locally 8.1 s 
 renewal and Controller A goes `LOCAL_ONLY`. The IOFlow shows `Degraded`, `dataFresh=false`.
 The flow returns about 13 s after `coordinator ready` (about 11 s of that is the deliberate
 one-lease wait), on a new revision.
+
+### Recording the run (optional)
+
+These scripts perform the same actions and write a timeline to `docs/report/evidence/`:
+
+```bash
+env -u PYTHONPATH .venv/bin/python scripts/revocation_evidence.py   # needs the flow Configured
+env -u PYTHONPATH .venv/bin/python scripts/reenable_evidence.py     # needs the flow disabled
+env -u PYTHONPATH .venv/bin/python scripts/outage_evidence.py --down 60 --watch 45
+```
 
 ## 11. Management UI
 
@@ -268,6 +295,7 @@ would be one more ClusterIP Deployment reached only through `kubectl port-forwar
 
 | Symptom | Check | Action |
 |---|---|---|
+| Crossbar keeps restarting; its log says the LAN address `is no longer assigned` | `ip -4 -br addr show eth1` | rejoin the lab hotspot; the stack recovers by itself (18 s on 2026-12-21). If the lab address really changed: `scripts/sdio_mgmt.sh stop && scripts/sdio_mgmt.sh render && scripts/sdio_mgmt.sh start`, then B updates its hosts entry |
 | IOFlow status unchanged for minutes | `systemctl --user is-active sdio-crossbar sdio-coordinator sdio-reconciler` | start any inactive unit (§0) |
 | IOFlow shows `ManagementUnreachable` with all units active | `tail -3 ~/.local/state/sdio/logs/coordinator.log` | router restarting: the coordinator and reconciler reconnect within about 5 s of the router being back; agents register again |
 | Coordinator restarting, `board evidence source not usable` | `kubectl get pods -n default` | wait for Keystone/IoTronic; fail-closed is intended |
@@ -276,7 +304,7 @@ would be one more ClusterIP Deployment reached only through `kubectl port-forwar
 | `Denied: source domain not live` | A/B agent logs show `register ok`? | restart only the affected agent |
 | `Denied: destination input not registered` | A registered `upstream-traffic` as `controller-input`? | A restarts Agent A |
 | Samples rejected as old or future | clock offsets | `w32tm /resync` on A and B |
-| Brief `LOCAL_ONLY` then a new revision | B's Wi-Fi jitter on the WAMP path (report finding 2) | move closer to the hotspot; the fallback is the designed fail-safe |
+| Brief `LOCAL_ONLY` then a new revision | B's Wi-Fi jitter on the WAMP path (report §6.3) | move closer to the hotspot; the fallback is the designed fail-safe |
 
 ## 13. Rollback
 
@@ -288,3 +316,8 @@ would be one more ClusterIP Deployment reached only through `kubectl port-forwar
   `scripts/sdio_mgmt.sh profile isolated && systemctl --user restart sdio-coordinator`. Revert with
   `profile integrated`. Mappings stay stored.
 - Never delete the Device `sdio-r09-board-1`: its `deletionPolicy: Delete` would delete the IoTronic board.
+
+## 14. After the demonstration
+
+Stop only the processes you started. If the lab setup is no longer needed, on **A** run
+`scripts\windows\a-admin-network.ps1 -Rollback` in an admin shell and remove the 8883 firewall rule.

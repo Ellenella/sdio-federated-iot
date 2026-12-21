@@ -1,277 +1,315 @@
-# SDI/O federated IoT: integration test report
+# SDI/O-Based Federated IoT Resource Orchestration Using Kubernetes, Crossplane and Stack4Things: A Smart Traffic Management Case Study
 
-2026-12-20
+**Date:** 21 December 2026
 
-## Summary
+## Abstract
 
-Two simulated traffic intersections on two physical Windows PCs exchange live sensor data directly over mutually authenticated MQTT/TLS. An Ubuntu WSL2 management plane decides **whether** that flow may exist; it never carries the data itself.
+Autonomous IoT domains need to share live sensor data without giving up local control or depending on a central data relay. This report presents a prototype that manages such sharing declaratively, combining software-defined I/O (SDI/O) with Kubernetes, Crossplane and Stack4Things. A sensor flow between domains is declared as a Kubernetes resource and granted through short leases. It is authorized only while the infrastructure board bound to the source is verified as online; the data itself travels directly between domains over MQTT. The case study is a pair of simulated traffic intersections.
 
-Every planned two-PC test passed:
-- the flow starts only after both sides acknowledge it;
-- revocation and loss of management cut it off within a bounded time;
-- each intersection's local traffic loop kept running through every fault.
+The system was deployed across two physical Windows PCs and an Ubuntu management environment hosted in WSL2 on one of them. Live B-to-A federation, revocation, reactivation, sensor failure and coordinator outage were validated on this deployment, with the flow authorized through a Crossplane-managed Stack4Things virtual board. Board disconnection, mapping changes and IOFlow deletion were validated separately on Ubuntu using reference agents in place of the Windows agents.
 
-Key results:
+In the two-PC session, the destination accepted all 4,026 samples that its broker received from the source. The destination returned to local-only control 1.43 s after revocation and about 8 s after loss of the coordinator, while its local control loop kept running. The results show that infrastructure and I/O lifecycles can be joined in one declarative workflow. A ten-minute management outage and infrastructure failures with the Windows agents remain to be tested.
 
-- **First flow:** 470+ samples accepted on Windows A, 0 rejected; Controller A switched to `LOCAL_PLUS_REMOTE`.
-- **Revocation:** last remote sample 1.16 s and local fallback 1.43 s after the IOFlow was disabled.
-- **Reactivation:** first sample on the new revision 2.61 s after re-enabling.
-- **Sensor fault:** Controller A fell back 5.07 s and 5.01 s after the last sample (the 5 s timeout plus one evaluation step).
-- **Management outage (run twice):**
-  - A's route expired locally 8.1 s after its last renewal, and the controller fell back.
-  - The flow recovered on a fresh revision 12.4 s and 13.0 s after the coordinator returned.
-- **Security:** Broker A refused every peer write outside B's ingress topic (forged controller input, light commands, a third intersection's prefix).
-- **Tests:** 470 automated tests pass on Windows A and 479 on Windows B; 198 on Ubuntu (190 isolated + 8 against a real router).
-- **Infrastructure integration (R09, R10):**
-  - A Crossplane `Device` provisioned a real IoTronic board through the Stack4Things provider, and a TLS-verified Lightning-Rod connected it.
-  - The external board ID was identical on both sides after a provider restart, with no duplicate.
-  - Every route the two PCs used (revisions 29–35) was granted only under that verified identity, bound to `intersection-b/sensor-b`.
-  - The failure and negative cases (board offline, IoTronic down, mapping removed, wrong mapping, IOFlow deleted) passed on Ubuntu with reference agents, **not yet with the Windows agents**.
+**Keywords:** Internet of Things, software-defined I/O, federation, Kubernetes, Crossplane, Stack4Things, MQTT, WAMP, leases
 
-All timings are N-level evidence: two PCs on the real hotspot LAN. They come from each machine's own logs. Clocks were synchronised to within 0.06 s on A and about 0.55 s on B.
+## 1. Introduction
 
-## System under test
+### 1.1 Problem
 
-![System under test: data path and control path](system-diagram.svg)
+A traffic intersection can choose better signal timings if it knows how much traffic is arriving from its neighbour. The two intersections may belong to different administrative domains, however. Each must keep operating alone, decide what it shares, and be able to withdraw access. A central relay would simplify sharing but would put every sample, and every failure, in one place.
 
-**Data path:**
-1. Sensor B publishes to its local broker.
-2. Agent B forwards only while it holds a valid source lease. It sends over mutually authenticated MQTT/TLS straight to Broker A.
-3. Agent A accepts only fresh samples for its installed destination route. It maps them to a stable input.
-4. Controller A reads that input alongside its own local sensor.
+Two lifecycles are involved. The *infrastructure* lifecycle covers the devices: registration, connection and removal. The *I/O* lifecycle covers the data flows between them: authorization, activation and revocation. If they are managed separately, a flow can outlive the device that justified it.
 
-**Control path:**
-- The agents reach the Ubuntu manager over WAMP/WSS. They register, poll for assignments every second and acknowledge them.
-- The manager offers the destination first, and the source only after the destination's install ACK.
-- The manager never sees a traffic sample.
+### 1.2 Objective and research questions
 
-Every grant is a lease that the agents enforce themselves. So if the manager is lost, the flow ends within one lease, and both local loops keep running.
+The objective is to integrate SDI/O, Kubernetes, Crossplane and Stack4Things into one declarative and manageable IoT infrastructure. Smart traffic management is the proof of concept; optimizing traffic is not a goal. Three questions guide the work:
 
-## Method
+- **RQ1. Federation:** Can a cross-domain sensor flow be declared, activated and revoked at runtime while its data travels directly between the domains?
+- **RQ2. Integration:** Can the verified state of a managed infrastructure resource control whether that flow is authorized?
+- **RQ3. Resilience:** Does each domain keep operating, with bounded use of remote data, when a sensor or the management plane fails?
 
-### Evidence levels
+### 1.3 Contributions
 
-Each result is labelled by where it was observed:
+1. A working two-domain prototype with central control and direct data exchange.
+2. An admission mechanism that binds a Crossplane-managed Stack4Things board to an SDI/O resource and re-checks it for as long as the flow is active.
+3. An evaluation on two physical PCs, supported by integration tests on Ubuntu, with the recorded evidence and the open gaps stated.
 
-| Level | Where observed |
+## 2. Background and related work
+
+**Stack4Things** extends cloud infrastructure management to IoT nodes, offering sensing and actuation as a service [1]. Its IoTronic service keeps the board inventory, and the Lightning-Rod agent connects each board to it.
+
+**Kubernetes and Crossplane.** Kubernetes custom resources add new declarative types to its API [2]. Crossplane uses them to manage external infrastructure through providers [3]. D'Agati et al. integrate Stack4Things with Kubernetes, both directly and through a Crossplane provider, so that IoT nodes become Kubernetes objects [4]. This project reuses the provider published by the MDSLab group [5] and adds a layer above it: the state of the managed board decides whether a cross-domain data flow is permitted.
+
+**SDI/O** is used here in the sense of the project's reference architecture: a controller decides which inputs and outputs are connected, and separate forwarders carry the data. The domain agents approximate the architecture's I/O router. No programmable network switching is implemented.
+
+**Protocols.** MQTT 5.0 [6] carries sensor data. WAMP [7] carries routed remote procedure calls between the agents and the coordinator.
+
+**Leases** grant a right for a limited time, so it lapses without further communication if the grantor or holder fails [8]. The prototype applies this idea to data flows.
+
+No systematic literature review was carried out, so this report makes no claim of novelty.
+
+## 3. System design
+
+### 3.1 Architecture
+
+![System architecture: direct data path and separate control path](system-diagram.svg)
+
+*Figure 1. Data moves directly from intersection B to intersection A; the management plane only grants and revokes.*
+
+| Plane | Path |
 | --- | --- |
-| **U** | unit tests |
-| **L** | loopback on one PC |
-| **N** | two physical PCs on the real LAN |
-| **I** | with the Crossplane/Stack4Things provider integrated |
+| Data | Sensor B → Broker B → Agent B → MQTT/TLS 1.3 → Broker A → Agent A → Controller A |
+| Control | Agents ↔ Crossbar (WAMP over TLS) ↔ coordinator ↔ reconciler ↔ Kubernetes |
+| Infrastructure | Crossplane `Device` → Stack4Things provider → IoTronic board ← Lightning-Rod |
 
-Only N and I count toward the acceptance experiments E1–E4 and requirements R01–R10. Every timing in the two-PC sections is N-level. The infrastructure section labels each result: **I (local)** means the real provider, IoTronic and Lightning-Rod with Ubuntu's reference agents on one host; **N+I** means the two real PCs with the provider gate active.
+*Table 1. The three planes.*
 
-### Environment
+Each intersection has its own broker, sensor, controller and light. Controller A has two modes: `LOCAL_ONLY`, and `LOCAL_PLUS_REMOTE` when valid data from B is available.
 
-| Role | Machine | Address |
-| --- | --- | --- |
-| Intersection A (destination): Broker A, Agent A, Sensor/Controller/Light A | PC A, Windows 11 | 10.174.114.82 |
-| Intersection B (source): Broker B, Agent B, Sensor/Controller/Light B | PC B, Windows 11 | 10.174.114.56 |
-| Management: Crossbar (WAMP over WSS 8443), coordinator, IOFlow reconciler, K3s v1.37.3 | Ubuntu WSL2 on PC A | `sdio-mgmt.lab:8443` |
-| Infrastructure: Crossplane 2.5.0, Stack4Things provider (source 5653cbc + one reviewed patch), Keystone, IoTronic conductor/wagent, Lightning-Rod 0.4.17 | K3s on Ubuntu WSL2, ClusterIP only | not reachable from the LAN |
+### 3.2 Flow lifecycle
 
-- Both PCs joined one phone hotspot.
-- Each PC runs Mosquitto 2.1.4.
-- Broker A's peer listener on 8883 uses TLS 1.3 with a private peer CA. Only the `peer-b` login may connect.
-- The WSL VM accepts inbound traffic on 8443 from PC B only.
+An operator declares a flow as an `IOFlow` custom resource. The reconciler passes it to the coordinator, which grants it in a fixed order:
 
-### Clocks
+1. The destination route is offered to Agent A, which installs and acknowledges it.
+2. Only then is the source route offered to Agent B, which acknowledges it and starts forwarding.
+3. Each grant is a lease of 1–10 s, renewed when the agent polls, normally every second.
+4. If the flow is disabled, the route disappears from the next poll and the agent removes it. If polling fails, the lease expires on the agent itself.
 
-- Both PCs were synchronised to time.windows.com before testing.
-- A's offset was ±0.06 s. Before the fix, A's clock had been 15.3 s slow.
-- B's offset was about +0.55 s. B converted its times to A's clock.
-- A's input mapper rejects samples more than 5 s old or more than 1 s in the future. No sample was rejected in the whole session.
+Every new activation gets a new revision number, so messages from an earlier grant cannot be mistaken for current ones.
 
-### How times were taken
+### 3.3 Joining the infrastructure and I/O lifecycles
 
-Each event's time comes from the log of the machine where it happened:
+An operator maps the resource `intersection-b/sensor-b` to a Crossplane `Device`. The coordinator then grants the flow only if all of these hold:
 
-- Agent A's log and JSON events;
-- Controller A's JSONL log, which records the boot ID and sequence number of every remote sample it uses;
-- Broker A's verbose log;
-- Agent B's log;
-- the Ubuntu coordinator's log, plus a read-only IOFlow status recorder (about 0.2 s resolution).
-
-Ubuntu's raw evidence for the outage tests is in `docs/report/evidence/outage/`.
-
-### Contract
-
-The agents speak the specification's §8 WAMP procedures (`sdio.domain.{a|b}.register/poll/ack/…`). The three workstreams agreed amendments A1–A8 during integration:
-
-- ticket login;
-- one install ACK per revision;
-- removal by absence from a successful poll;
-- leases of 1–10 s;
-- topics and endpoints filled in by the coordinator;
-- strict rejection of unknown fields.
-
-## Results
-
-All times are UTC on 2026-12-20, on Windows A's clock.
-
-| Test | Requirement | Result | Key figure |
-| --- | --- | --- | --- |
-| Automated tests | — | Pass | A: 470 passed, 1 skipped (POSIX-only); B: 479 passed |
-| Broker A local ACLs (16 cases, checked by delivery) | R06 | Pass | 16/16 |
-| Management reachability probes | R03 | Pass | A 18/18, B 18/18; from B only 8443 open (6443, 10250, 80 closed) |
-| Peer ACL, B to A over TLS 1.3 | R06 | Pass | ingress write accepted; forged controller input, light command and `intersection-c` prefix refused (rc 135); B read 0 messages |
-| First flow (revision 29) | R04, R05 | Pass | 470+ accepted, 0 rejected; `LOCAL_PLUS_REMOTE` |
-| Revocation | R07 | Pass | fallback 1.43 s after disable |
-| Reactivation (revision 30) | R07 | Pass | first sample 2.61 s after enable |
-| Sensor B fault | R08 | Pass, at the boundary | fallback 5.07 s and 5.01 s |
-| Management outage, run 1 | R08 | Pass | local expiry 8.1 s; recovery 12.4 s |
-| Management outage, run 2 (after status fix) | R08 | Pass | local expiry 8.1 s; recovery 13.0 s |
-
-### First flow
-
-The coordinator offered the destination first. It granted the source only after A's install ACK, as the specification requires.
-
-| Event (A) | Time |
-| --- | --- |
-| Destination assignment received | 18:37:21.784 |
-| Install ACK sent | 18:37:21.838 |
-| First remote sample accepted | 18:37:22.506 |
-
-### Revocation and reactivation
-
-| Event | Revocation (disable 18:47:07.320) | Reactivation (enable 18:53:42.888) |
-| --- | --- | --- |
-| Route change seen in a poll | removed +1.34 s, UNSUBSCRIBE | installed +1.81 s (new revision 30) |
-| ACK | remove +1.37 s | install +1.82 s |
-| Last / first remote sample | last +1.16 s | first +2.61 s |
-| Controller A | `LOCAL_ONLY` +1.43 s | `LOCAL_PLUS_REMOTE` +2.69 s |
-
-After revocation, a later sample from B still reached Broker A but was delivered to no subscriber. B's timeline agrees with A's to within about 0.05 s.
-
-### Sensor B fault
-
-| Event (A) | Stop 1 | Stop 2 |
-| --- | --- | --- |
-| Last accepted sample | 18:56:21.462 | 18:57:08.253 |
-| Controller A to `LOCAL_ONLY` | 18:56:26.532 (+5.07 s) | 18:57:13.263 (+5.01 s) |
-| First sample after restart | 18:56:50.342 | 18:57:30.821 |
-| Controller A to `LOCAL_PLUS_REMOTE` | +0.04 s after that sample | +0.07 s |
-
-- The route stayed installed on revision 30 throughout, and the management plane did not react, as intended.
-- Each restarted sensor (new boot ID, sequence 0) was accepted without a single rejection. So a restart is not mistaken for a replay.
-- Restart-to-first-sample latency was **not measured**. Two operators on PC B restarted the sensor at the same time. Controller A's log confirms this: four separate boot IDs in the window, never interleaved.
-
-### Management outage
-
-Only the coordinator was stopped, for about 60 s. Crossbar, the reconciler, K3s, Stack4Things and WSL kept running.
-
-| Event | Run 1 | Run 2 |
-| --- | --- | --- |
-| Coordinator stopped | 19:11:34.454 | 19:23:32.237 |
-| A's last successful poll (lease 8 s) | 19:11:34.162 | 19:23:32.194 |
-| A's polls during the outage | 61 × `wamp.error.no_such_procedure`, deadlines kept | same |
-| Last accepted sample (B's shorter lease ended first) | 19:11:39.408 | 19:23:35.392 |
-| A's destination expired locally | 19:11:42.266 (8.1 s after last poll start) | 19:23:40.312 (8.1 s) |
-| Controller A to `LOCAL_ONLY` | 19:11:42.309 | 19:23:40.357 |
-| Coordinator ready | 19:12:37.034 | 19:24:34.466 |
-| A re-registered after `sdio.error.stale_session` | 19:12:38.119 | 19:24:36.047 |
-| New revision installed and ACKed by A | r31, 19:12:48.314 | r34, 19:24:46.252 |
-| First sample on the new revision | 19:12:49.382 | 19:24:47.372 |
-| Controller A to `LOCAL_PLUS_REMOTE` (time after ready) | 19:12:49.429 (12.4 s) | 19:24:47.469 (13.0 s) |
-| IOFlow status during the outage | stayed `Configured`, `dataFresh=true` (defect) | `ManagementUnreachable` +1.6 s, `Degraded`, `dataFresh=false` +13.8 s |
-
-- Both expiries fell inside the coordinator's recorded upper bound.
-- A's light kept cycling through both outages.
-- About 11 s of each recovery is the coordinator's deliberate wait of one maximum lease after a restart.
-
-### Infrastructure integration (R09, R10)
-
-**Lifecycle under test:** IOFlow (Kubernetes) → Crossplane `Device` → provider → IoTronic board ← Lightning-Rod; operator mapping board ↔ `intersection-b/sensor-b` → coordinator admission → destination grant to A → source grant to B → direct MQTT B→A.
-
-The coordinator never trusts a single signal. A flow is admitted only if all of these hold:
-- the Device is on the operator allowlist and Ready;
-- the board UUID equals the one the provider recorded on the Device;
-- IoTronic reports the board `online` with a live session;
+- the `Device` is on the operator's allowlist and is Ready;
+- the mapped board ID equals the one the provider recorded on the `Device`;
+- IoTronic reports the board as online, with a live session;
 - that evidence is less than 10 s old.
 
-A Ready Device alone is not enough: in R09 it stayed Ready while the board was offline. Each lease is also capped by the remaining evidence lifetime.
+`Ready` alone is not sufficient, because it shows only that the board exists. Leases are also limited by the remaining lifetime of the evidence, so a flow cannot long outlive proof of its board.
 
-| Test | Level | Result | Key figure | Evidence |
-| --- | --- | --- | --- | --- |
-| R09: provision a board through Crossplane, connect Lightning-Rod | I (local) | Pass | Device `sdio-r09-board-1` Ready/Synced; IoTronic board `6ea93a59…` `online`; same ID in `spec.forProvider.uuid` and IoTronic | `evidence/r09/` |
-| R09: provider restart | I (local) | Pass (×3 runs) | one board, same UUID and Device UID | `evidence/r09/`, `evidence/r10/` |
-| R09: reversible update, controlled deletion | I (local) | Pass | `code` change in IoTronic 2.8 s, reverted 5.9 s; disposable Device and board deleted, primary board untouched | `evidence/r09/` |
-| R10: live two-PC flow admitted on the verified identity | **N+I** | Pass | r29–r35 all carry managed UID `178a76b8…` ↔ board `6ea93a59…`; A's install ACK before B's on every revision | `evidence/r10-lan/` |
-| R10a: unauthorized or incorrect mapping | I (local) | Pass | non-allowlisted Device, foreign or malformed board ID refused; 0 IoTronic requests for the rogue board | `evidence/r10/`, `evidence/r10-mapping/` |
-| R10b: board goes offline (Lightning-Rod stopped) | I (local) | Pass | ineligible 1.9 s after the pod was gone; source grant cut 0.0 s after offline | `evidence/r10/20261220T2216Z-specv1` |
-| R10b: IoTronic API down | I (local) | Pass | evidence expired → ineligible 7.8 s after the pod was gone (≤ 10 s TTL); grant cut at once | same |
-| R10b: mapping removed from a live flow | I (local) | Pass | both grants gone ≤ 0.5 s; IOFlow `Denied: board ineligible: no operator boardMapping …` 1.7 s | `evidence/r10-mapping/` |
-| R10c: restore board / mapping | I (local) | Pass | reconnect: configured 2.5 s after online, new revision; correct mapping: configured 1.3 s, new revision | same |
-| R10c: delete the IOFlow | I (local) | Pass | IOFlow gone 4.3 s after both removal ACKs; Device and board unchanged and online | `evidence/r10-mapping/` |
-| R10: management restart / WSL restart | I (local) | Pass | flow back 23.9 s after a restart of all three units; after `wsl --shutdown` the coordinator failed closed until IoTronic answered | `evidence/r10/` |
+### 3.4 Security and local autonomy
 
-All local R10 runs except the WSL-restart test were repeated on 2026-12-20 under the final sdio-spec-v1 contract.
+- Agents authenticate to the coordinator with tickets over verified TLS, and may call only their own domain's procedures.
+- Intersection B's login on Broker A may write only to its own ingress topic.
+- Agent A rejects samples more than 5 s old or more than 1 s in the future.
+- Controller A returns to `LOCAL_ONLY` when its route is removed or no remote sample arrives for 5 s.
+- The local loop has no dependency on the management plane.
 
-## Findings and defects
+## 4. Implementation
 
-1. **The IOFlow status was false during a management outage (fixed).**
-   - In outage run 1, the IOFlow stayed `Configured`, `dataFresh=true` for 60 s, although every grant had expired. The reconciler skipped its pass and left the last status in place.
-   - This broke the specification's rule "do not fabricate endpoint state". Routing was never at risk, because leases expire on the agents.
-   - Ubuntu fixed the reconciler in commit `a82a66b`. It now sets `ManagementUnreachable` on the first failed sync, and `Degraded` with `dataFresh=false` after the longest lease. Run 2 confirmed the fix.
-2. **A few seconds of delay on the management path can interrupt the flow.**
-   - Twice between the outage runs, B's polls got no reply within 2 s, for about 5 s. Ubuntu's logs show that once the replies reached B late, and once a request arrived too late.
-   - B kept forwarding until its 4–6 s source lease ran out. Then it stopped forwarding and ACKed `remove`, as specified.
-   - The coordinator retired the flow. Controller A fell back for 3.9 s and 6.2 s, and a new revision restored the flow.
-   - Broker A's log shows B's MQTT data arriving every second without a gap until B closed the link cleanly. So the data path was healthy; the stall was on B's WAMP path over the hotspot to WSL.
-   - The behaviour is fail-safe and bounded, but sensitive to Wi-Fi jitter.
-3. **Fallback after a silent sensor lands at the 5 s boundary.** The controller checks its 5 s remote timeout at its next decision, so fallback came 5.01–5.07 s after the last sample. The team deliberately kept the 5 s setting and reports it as 5 s plus one evaluation step.
-4. **Recovery after a coordinator restart includes a deliberate 10 s wait.** After a restart, the coordinator ignores the expiry times it stored and waits one maximum lease, in case WSL rebooted. If it trusted the stored times when the machine has not rebooted, recovery would drop from about 13 s to about 3 s.
-5. **Clock skew would have rejected valid data.** Windows A's clock was 15.3 s slow before testing, far beyond the 5 s freshness window. Synchronising both PCs was a precondition for every test.
-6. **Two Windows problems with Mosquitto credentials:**
-   - On PC A, `mosquitto_passwd.exe` 2.1.4 set an ACL for the principal `Ellen\`, because the user name equals the computer name. This locked the password file after the first user was added. A small Python writer for Mosquitto's `$7$` hash format replaced it, and was verified against a real broker.
-   - `icacls` with a bare user name resolved to the machine principal too, so the setup script grants access by SID.
-7. **Boot race after a cold WSL start (fixed).**
-   - Found 2026-12-20 23:09: Crossbar took longer than the 30 s socket check in its unit. systemd restarted it, but the coordinator and reconciler (`Requires=` Crossbar) stayed down with `Dependency failed`, and the IOFlow kept a stale `Configured` status.
-   - The code freeze was lifted for this fix only. Units now use `Wants=` and `Restart=always`; the services reconnect with a backoff capped at 5 s; the coordinator keeps a single ticker across reconnects; and the reconciler reports `ManagementUnreachable`/`Degraded` while the router is down instead of freezing the status. Protocol, leases, data path and authentication are unchanged.
-   - Verified with Ubuntu's reference agents: graceful restart, SIGKILL and a 20 s stop of Crossbar (in-process reconnect, same PIDs, new revision each time), and a reproduction of the failed first start (`evidence/recovery/`). A real cold boot is checked with `evidence/recovery/coldboot_check.sh`.
-8. **Provider and IoTronic limitations (documented, contained).** The provider's Ready condition only proves the board exists. IoTronic lets any project read any board by UUID, so SDI/O never relies on it for authorization. Deleting a Device deletes its board, and SDI/O has no RBAC on Devices.
-9. **Concurrent operators corrupt measurements.** In the sensor fault test, two agent sessions on PC B restarted Sensor B at the same time. Controller A's log of the boot ID for each sample made this detectable afterwards.
+| Role | Location | Main components |
+| --- | --- | --- |
+| Intersection A (destination) | PC A, Windows 11 | Mosquitto 2.1.4, Agent A, sensor, controller, light |
+| Intersection B (source) | PC B, Windows 11 | Mosquitto 2.1.4, Agent B, sensor, controller, light |
+| SDI/O management | Ubuntu WSL2 on PC A | Crossbar, coordinator with SQLite, IOFlow reconciler |
+| Infrastructure management | K3s v1.37.3 on the same Ubuntu | Crossplane 2.5.0, Stack4Things provider, Keystone, IoTronic, Lightning-Rod 0.4.17 |
 
-## Limitations and future work
+*Table 2. Deployment. Ubuntu is a logical environment on PC A, not a third machine.*
 
-### Not covered by this report
+- **Edge and coordinator** are written in Python. Both PCs run the same edge code with different configuration.
+- **Provider:** built from a pinned upstream commit [5] with one local patch that limits its Secret access to a single namespace.
+- **Exposure:** the Stack4Things services are reachable only inside the cluster. The WSL environment accepts inbound connections from PC B only on the coordinator port.
+- **Contract:** the agents and coordinator share a versioned message contract that rejects unknown fields.
 
-- **R10 failure cases with the Windows agents.** Board loss, mapping removal, restore and IOFlow deletion were run with Ubuntu's reference agents only. On the two PCs only the positive path is evidenced. A two-PC run needs both Windows operators (see `demo-runbook.md` §§7–9).
-- **R10d with WSL2 stopped.** The management-only outage was run twice; a whole-WSL2 stop with both PCs running was not.
-- **Virtual board, not physical.** Lightning-Rod runs in K3s on PC A and represents intersection-b's device. It does not prove the physical origin of Windows B's samples.
-- **E1 local-independence run.** The planned 10-minute run of both intersections with management stopped was not done. The two 60 s outage runs show the same behaviour over a shorter span.
-- **Sensor restart latency.** Not measured, because of the concurrent operators (finding 7).
-- **Test count difference.** A runs 470 tests and B 479 on the same code base. The difference was not investigated.
-- **Model scope.** Each intersection is one simulated approach with synthetic traffic counts, not a conflict-safe physical controller.
+## 5. Evaluation method
 
-### Future work (after the code freeze)
+### 5.1 Test environments
 
-- **Tolerate management jitter:**
-  - a longer poll timeout or more lease headroom on B;
-  - let an agent resume a revision the coordinator still offers, instead of forcing a new one.
-- **Faster recovery:** after a coordinator restart, trust the stored grant expiries when the host has not rebooted. Recovery would take about 3 s instead of 13 s.
-- **Better logging:**
-  - log MQTT connect and disconnect events on both agents;
-  - add a `lease_expired` line to Agent A's own log. Today the expiry is visible only through Controller A's `route_removed reason=Expired`.
-- **Optional:** lower the controller's remote timeout so fallback lands strictly under 5 s.
+| Label | Environment | Used for |
+| --- | --- | --- |
+| **Two-PC** | Both Windows PCs on one hotspot LAN, real agents, board verification active | Flow activation, revocation, sensor failure, coordinator outage |
+| **Ubuntu** | Real Crossplane, provider, IoTronic and Lightning-Rod, with reference agents and no MQTT data | Board lifecycle, mapping changes, board failure, flow deletion, router recovery |
+| **Automated** | Unit and loopback tests | Regression only; not counted as experimental evidence |
 
-## Requirement status
+*Table 3. Test environments. Every result below carries one of these labels.*
 
-| Requirement | Implementation status | Test status | Evidence | Remaining work |
-| --- | --- | --- | --- | --- |
-| R01 local independence | Implemented and verified | N: 2 × 60 s outages | `evidence/outage/` | E1 10-minute run |
-| R02 discovery by capability | Implemented; verified at U/L | U/L (results, denial without leak); N: probe from A and B calls `discover` (allowed) | Ubuntu tests, probe 18/18 | a two-PC discover with result content |
-| R03 one-shot snapshot | Implemented; verified at U/L | host-mode test against a real router (reference agents) | `tests/hostmode/` | not run on two PCs |
-| R04 declarative binding | Implemented and verified | N | first flow r29 | — |
-| R05 direct B→A data | Implemented and verified | N | Broker A log | — |
-| R06 sharing permissions | Implemented and verified | N | 16/16 local, peer ACL | — |
-| R07 disable/delete at runtime | Implemented and verified | N (disable); I local (delete) | `evidence/revocation/`, `evidence/r10-mapping/` | delete on two PCs |
-| R08 sensor and management failure | Implemented and verified | N | sensor fault ×2, outage ×2 | — |
-| R09 provider + virtual board | Implemented and verified | I (local) | `evidence/r09/`, `evidence/r10/` | provider is source-pinned + patched, not an xpkg |
-| R10 identity bound to the flow | Implemented and verified (positive at N+I); failure cases implemented and verified locally | N+I positive; I local negative/failure | `evidence/r10-lan/`, `evidence/r10/`, `evidence/r10-mapping/` | R10a–c with the Windows agents; R10d with WSL2 stopped |
-| Boot autostart and router recovery | Implemented and verified (local) | router restart ×3, reproduced boot race; cold boot see `evidence/recovery/` | `evidence/recovery/` | Crossbar restart with the Windows agents |
+### 5.2 Measurement
+
+Event times come from the log of the machine where the event occurred. PC A's clock was within 0.06 s of the reference and PC B's within about 0.6 s. Intervals reported for Controller A use timestamps taken on PC A, including its WSL environment. Traffic counts are simulated.
+
+Appendix B lists the evidence. Windows A's raw logs and Ubuntu's records are included with checksums, and a script recomputes the main Windows A figures.
+
+## 6. Results
+
+All two-PC tests took place on 20 December 2026; times are in UTC.
+
+### 6.1 Federation and revocation (RQ1)
+
+| Measure | Result |
+| --- | --- |
+| Samples received by Broker A from intersection B | 4,026 |
+| Samples accepted / rejected by Agent A | 4,026 / 0 |
+| Flow revisions activated | 7 (revisions 29–35) |
+| Revocation: last remote sample after disabling | 1.16 s |
+| Revocation: Controller A in `LOCAL_ONLY` | 1.43 s |
+| Reactivation: first remote sample after enabling | 2.61 s |
+| Reactivation: Controller A in `LOCAL_PLUS_REMOTE` | 2.69 s |
+
+*Table 4. Live federation (two-PC).*
+
+Broker A's log shows the samples arriving over connections from PC B's own address, which confirms the direct path. On every revision, A's acknowledgement preceded B's.
+
+The controller made use of the remote input: it commanded green times of 13–18 s with remote data and 10–12 s without. This confirms that the input took effect; it does not measure any traffic benefit.
+
+**Access control.** Broker A refused all six forbidden writes attempted with B's credentials: forged controller inputs, light commands, and data under a third intersection's prefix. All 16 local access checks passed, and the 18 management-permission checks passed on each PC.
+
+### 6.2 Infrastructure management and integration (RQ2)
+
+| Test | Environment | Result |
+| --- | --- | --- |
+| Create a board through Crossplane and connect Lightning-Rod | Ubuntu | Board online; same ID in the `Device` and in IoTronic |
+| Restart the provider | Ubuntu | Same ID, no duplicate board |
+| Update a board and revert it | Ubuntu | Visible in IoTronic after 2.8 s and 5.9 s |
+| Delete a disposable board | Ubuntu | Removed from both systems; main board unaffected |
+| Authorize the live flow with the verified board | **Two-PC** | All 14 route records (revisions 29–35, both roles) carry the same verified identity |
+| Unlisted device or wrong board ID | Ubuntu | Refused; no grant issued |
+| Board goes offline | Ubuntu | Source grant withdrawn as soon as the board was reported offline |
+| IoTronic unavailable | Ubuntu | Board ineligible after 7.8 s, within the 10 s evidence limit |
+| Remove the mapping from an active flow | Ubuntu | Both grants withdrawn within 0.5 s |
+| Restore the board / the mapping | Ubuntu | Flow configured again after 2.5 s / 1.3 s, on a new revision |
+| Delete the `IOFlow` | Ubuntu | Flow removed; board and `Device` unchanged |
+
+*Table 5. Infrastructure lifecycle and its effect on the flow.*
+
+The provider kept the `Device` Ready while its board was offline. This confirms the need to check IoTronic directly. Stopping Lightning-Rod took about 32 s because its container shut down slowly; that delay precedes the detection times above.
+
+### 6.3 Failure behaviour (RQ3)
+
+| Event | Sensor B stopped (two runs) | Coordinator stopped for about 60 s (two runs) |
+| --- | --- | --- |
+| Controller A in `LOCAL_ONLY` | 5.07 s and 5.01 s after the last sample | 7.9 s and 8.1 s after the stop |
+| Cause | 5 s remote-data timeout | Lease expired locally on Agent A |
+| Flow restored | Within 0.07 s of the first new sample, same revision | 12.4 s and 13.0 s after the coordinator was ready, new revision |
+
+*Table 6. Failure and recovery (two-PC).*
+
+**Local operation.** During the 76-minute controller run, Sensor A produced 4,553 samples with no gap above 1.2 s, and Light A made only valid phase changes. It completed nine changes in each outage window.
+
+**Interruptions from network delay.** Controller A also fell back three times without an injected fault, for 3.9 s, 6.2 s and 2.1 s. In the first two cases, B's polls went unanswered for a few seconds, so its lease expired. Broker A continued to receive samples until B closed the connection, so the data path itself was healthy. The third case was not investigated.
+
+**Management-plane recovery (Ubuntu).** After Crossbar was restarted, killed, or stopped for 20 s, the services reconnected and the flow returned on a new revision. In a cold boot while PC A was on another network, Crossbar could not start; the management plane became ready 18 s after the expected address returned, without manual action.
+
+### 6.4 Automated tests
+
+| Suite | Result |
+| --- | --- |
+| Ubuntu management plane | 204 passed |
+| Edge code on Windows A | 470 passed, 1 skipped |
+| Edge code on Windows B | 467 passed, 1 skipped in B's own report; an earlier version of this report gave 479 |
+
+*Table 7. Regression tests. The difference between the two Windows B counts has not been resolved.*
+
+## 7. Discussion
+
+### 7.1 Answers to the research questions
+
+**RQ1.** Yes, for one flow in one direction. It was declared, activated and revoked through Kubernetes without restarting the controller, and its data did not pass through the management plane.
+
+**RQ2.** Yes for authorization on the two-PC deployment, where every grant relied on the verified board. The effect of losing that board is confirmed only with reference agents.
+
+**RQ3.** Yes for the faults tested. Remote data stopped being used within a bounded time, and local control continued.
+
+| Research objective | Status | Remaining gap |
+| --- | --- | --- |
+| Distributed IoT architecture | Demonstrated | – |
+| SDI/O-based resource federation | Demonstrated | Discovery results and one-shot reads not run between the PCs |
+| Kubernetes declarative management | Demonstrated | Flow deletion not run with the Windows agents |
+| Direct cross-domain communication | Demonstrated | – |
+| Dynamic authorization and revocation | Demonstrated | – |
+| Local autonomy | Partially demonstrated | Ten-minute run without management |
+| Fault tolerance | Demonstrated for sensor and coordinator failure | Full WSL2 outage with both PCs running |
+| Crossplane infrastructure management | Demonstrated on Ubuntu | – |
+| Stack4Things resource management | Demonstrated on Ubuntu | Virtual board only |
+| Integration of infrastructure and I/O lifecycles | Partially demonstrated | Infrastructure failures with the Windows agents |
+
+*Table 8. Assessment of the research objectives.*
+
+### 7.2 Design trade-offs
+
+- **Lease length.** Short leases limit how long an unmanaged flow survives but make it sensitive to network delay. The unplanned fallbacks show this cost.
+- **Recovery delay.** About 11 s of each coordinator recovery is a deliberate wait for older leases to expire. Trusting stored expiry times when the host has not rebooted could reduce this.
+- **Fallback limit.** Fallback after sensor silence slightly exceeds 5 s because the controller applies the timeout at its next decision.
+
+### 7.3 Lessons learned
+
+- **Status must reflect uncertainty.** In the first outage, the `IOFlow` still reported fresh data although every grant had expired. It now reports `ManagementUnreachable` and then `Degraded`; the second outage confirmed the correction.
+- **Service dependencies need testing at boot.** A slow Crossbar start once left the coordinator and reconciler stopped. They now start independently and reconnect.
+- **Clock synchronization is a precondition.** PC A's clock was initially 15.3 s slow, enough for valid samples to be rejected.
+- **Fixed addresses are fragile.** A change of network stops the coordinator endpoint until the address is restored or reconfigured.
+
+## 8. Limitations and threats to validity
+
+- **Scale:** one flow, one direction, two domains and a single-node cluster. Throughput and scalability were not evaluated.
+- **Few repetitions:** each fault was run once or twice, so the timings are observations, not statistical estimates.
+- **Virtual board:** Lightning-Rod runs on PC A and represents B's device. It does not prove the physical origin of B's samples.
+- **Shared host:** the management environment and intersection A share PC A, so their failures are not fully independent.
+- **Simulated workload:** traffic counts are synthetic and the controller is not a certified traffic controller.
+- **Test interference:** two operators restarted Sensor B at the same time in the sensor test, so restart latency was not measured.
+- **Evidence coverage:** Windows B's raw logs are not in the repository; its results come from its own report and from the other machines' logs.
+- **Upstream access control:** the IoTronic version used lets any project read a board by its ID, so SDI/O does not rely on it for authorization.
+
+## 9. Conclusion and future work
+
+The prototype joins infrastructure management and data-flow management in one declarative workflow. Kubernetes holds the desired flow, Crossplane and Stack4Things manage and report on the board, and the SDI/O coordinator turns both into short-lived grants. Data then moves directly between the domains, and each domain can continue alone.
+
+Future work, in order of priority:
+
+1. Repeat the board-failure, mapping and flow-deletion tests with the Windows agents.
+2. Run the ten-minute local-independence test and a full WSL2 outage.
+3. Improve tolerance to control-path delay, including resuming a revision that is still offered.
+4. Shorten coordinator recovery, and log lease expiry and broker connections on the agents.
+5. Evaluate physical boards, more domains and more flows.
 
 ## AI disclosure
 
 An AI assistant (Claude) was used.
+
+## References
+
+[1] F. Longo, D. Bruneo, S. Distefano, G. Merlino, and A. Puliafito, "Stack4Things: a sensing-and-actuation-as-a-service framework for IoT and cloud integration," *Annals of Telecommunications*, vol. 72, pp. 53–70, 2017, doi: [10.1007/s12243-016-0528-5](https://doi.org/10.1007/s12243-016-0528-5).
+
+[2] Kubernetes, "Extend the Kubernetes API with CustomResourceDefinitions." [Online]. Available: <https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/>
+
+[3] Crossplane, "Crossplane documentation, v2.5." [Online]. Available: <https://docs.crossplane.io/v2.5/>
+
+[4] L. D'Agati, G. Tricomi, M. Arena, F. Longo, A. Puliafito, and G. Merlino, "IoT Orchestration in the Compute Continuum: Integrating Kubernetes with Stack4Things," in *2025 IEEE 25th International Symposium on Cluster, Cloud and Internet Computing Workshops (CCGridW)*, Tromsø, Norway, 2025, pp. 140–147, doi: [10.1109/CCGridW65158.2025.00028](https://doi.org/10.1109/CCGridW65158.2025.00028).
+
+[5] MDSLab, "S4T_auto_deploy_4Kubernetes," commit 5653cbc. [Online]. Available: <https://github.com/MDSLab/S4T_auto_deploy_4Kubernetes/tree/5653cbc3db5e7075814831a1fff14ffbf090d940>
+
+[6] A. Banks, E. Briggs, K. Borgendale, and R. Gupta, Eds., "MQTT Version 5.0," OASIS Standard, Mar. 7, 2019. [Online]. Available: <https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html>
+
+[7] WAMP, "Protocol Specification – WAMP version 2." [Online]. Available: <https://wamp-proto.org/spec.html>
+
+[8] C. Gray and D. Cheriton, "Leases: an efficient fault-tolerant mechanism for distributed file cache consistency," in *Proc. 12th ACM Symposium on Operating Systems Principles*, 1989, pp. 202–210, doi: [10.1145/74850.74870](https://doi.org/10.1145/74850.74870).
+
+## Appendix A. Requirement status
+
+| Requirement | Highest environment tested | Status |
+| --- | --- | --- |
+| R01 Local independence | Two-PC (60 s outages) | Partially verified |
+| R02 Discovery by capability | Automated; permission check from both PCs | Partially verified |
+| R03 One-shot remote read | Automated | Partially verified |
+| R04 Declarative binding | Two-PC | Verified |
+| R05 Direct B-to-A data | Two-PC | Verified |
+| R06 Sharing permissions | Two-PC | Verified |
+| R07 Disable or delete at runtime | Two-PC (disable), Ubuntu (delete) | Verified in the environments shown |
+| R08 Recovery from failures | Two-PC | Verified for sensor and coordinator failure |
+| R09 Provider and virtual board | Ubuntu | Verified |
+| R10 Board identity bound to the flow | Two-PC (authorization), Ubuntu (failures) | Partially verified |
+
+## Appendix B. Evidence
+
+All paths are under [`docs/report/evidence/`](evidence/).
+
+| Topic | Location |
+| --- | --- |
+| Windows A logs, broker log and analysis script | `lan-windows-a/` |
+| Verified board identity on the live flow | `r10-lan/` |
+| Revocation, reactivation, coordinator outage | `revocation/`, `reenable/`, `outage/`, `fault-watch/` |
+| Crossplane and Stack4Things board lifecycle | `r09/` |
+| Board failure and recovery | `r10/` |
+| Mapping changes and flow deletion | `r10-mapping/` |
+| Router recovery and cold boot | `recovery/` |
+
+The [demonstration runbook](demo-runbook.md) gives the exact commands, and the [presentation](presentation.md) summarizes this report.

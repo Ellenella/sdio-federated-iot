@@ -33,7 +33,7 @@ back only on a new revision, after both ACKs.
 |---|---|---|
 | `20261220T2245Z-router` | **3/3 pass** | S1 graceful Crossbar restart, S2 SIGKILL (systemd restarts it), S3 Crossbar stopped 20 s. In each: coordinator and reconciler kept their PIDs and NRestarts; one rejoin, never a second `coordinator ready`; IOFlow `ManagementUnreachable=True` while down (S3 also `Degraded / management unreachable`); flow Configured on a new revision (2→3, 3→4, 4→5). Producer: `router_recovery_evidence.py` |
 | `20261220T2250Z-bootrace` | **pass** | Reproduces the 23:09 sequence: a temporary drop-in (`dropin-used.conf`, removed afterwards) fails Crossbar's **first** start. Crossbar failed at 23:42:28. The coordinator and reconciler **started anyway**, with no `Dependency failed`. systemd restarted Crossbar at 23:42:37; the reconciler joined at 23:42:37.5 and the coordinator was ready at 23:42:38.1, with no manual action |
-| `*-coldboot` | pending | real `wsl --shutdown` + restart, checked with `coldboot_check.sh` (read-only) |
+| `20261221T0024Z-coldboot` | **recovered unaided, after a network fault** | Real cold boot while PC A had another address. Crossbar could not bind and kept retrying; once the address returned, the coordinator was ready in 18 s with no manual action (`NOTE.md`). A cold boot on the lab network from the start has not been recorded with `coldboot_check.sh` |
 
 Regression after the fix: 195 passed, 2 skipped (isolated, system Python) and 204 passed (venv,
 including host-mode against a real Crossbar). New tests: `tests/isolated/test_reconnect.py`.

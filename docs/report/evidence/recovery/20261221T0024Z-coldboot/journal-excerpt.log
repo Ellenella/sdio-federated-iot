@@ -1,0 +1,101 @@
+Dec 21 01:25:06 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:25:06 systemd[407]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:25:06 systemd[407]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 21 01:25:06 systemd[407]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:06 systemd[407]: Started SDIO coordinator (route allocator, single SQLite writer).
+Dec 21 01:25:06 systemd[407]: Started SDIO IOFlow reconciler (single instance).
+Dec 21 01:25:09 systemd[407]: sdio-crossbar.service: Scheduled restart job, restart counter is at 1.
+Dec 21 01:25:09 systemd[407]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:09 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:25:09 systemd[407]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:25:09 systemd[407]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 21 01:25:09 systemd[407]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:11 systemd[407]: sdio-coordinator.service: Main process exited, code=exited, status=1/FAILURE
+Dec 21 01:25:11 systemd[407]: sdio-coordinator.service: Failed with result 'exit-code'.
+Dec 21 01:25:12 systemd[407]: sdio-crossbar.service: Scheduled restart job, restart counter is at 2.
+Dec 21 01:25:12 systemd[407]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:12 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:25:12 systemd[407]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:25:12 systemd[407]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 21 01:25:12 systemd[407]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:14 systemd[407]: sdio-coordinator.service: Scheduled restart job, restart counter is at 1.
+Dec 21 01:25:14 systemd[407]: Stopped SDIO coordinator (route allocator, single SQLite writer).
+Dec 21 01:25:16 systemd[407]: sdio-crossbar.service: Scheduled restart job, restart counter is at 3.
+Dec 21 01:25:16 systemd[407]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:16 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:25:16 systemd[407]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:25:16 systemd[407]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 21 01:25:16 systemd[407]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:16 systemd[407]: Started SDIO coordinator (route allocator, single SQLite writer).
+Dec 21 01:25:19 systemd[407]: sdio-crossbar.service: Scheduled restart job, restart counter is at 4.
+Dec 21 01:25:19 systemd[407]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:19 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:25:19 systemd[407]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:25:19 systemd[407]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 21 01:25:19 systemd[407]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:20 systemd[407]: sdio-coordinator.service: Main process exited, code=exited, status=1/FAILURE
+Dec 21 01:25:20 systemd[407]: sdio-coordinator.service: Failed with result 'exit-code'.
+Dec 21 01:25:22 systemd[407]: sdio-crossbar.service: Scheduled restart job, restart counter is at 5.
+Dec 21 01:25:22 systemd[407]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:22 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:25:23 systemd[407]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:25:23 systemd[407]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 21 01:25:23 systemd[407]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:23 systemd[407]: sdio-coordinator.service: Scheduled restart job, restart counter is at 2.
+Dec 21 01:25:23 systemd[407]: Stopped SDIO coordinator (route allocator, single SQLite writer).
+Dec 21 01:25:26 systemd[407]: sdio-crossbar.service: Scheduled restart job, restart counter is at 6.
+Dec 21 01:25:26 systemd[407]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:26 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:25:26 systemd[407]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:25:26 systemd[407]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 21 01:25:26 systemd[407]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:26 systemd[407]: Started SDIO coordinator (route allocator, single SQLite writer).
+Dec 21 01:25:29 systemd[407]: sdio-crossbar.service: Scheduled restart job, restart counter is at 7.
+Dec 21 01:25:29 systemd[407]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:29 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:25:29 systemd[407]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:25:29 systemd[407]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 21 01:25:29 systemd[407]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 21 01:25:30 systemd[407]: sdio-coordinator.service: Main process exited, code=exited, status=1/FAILURE
+Dec 21 01:25:30 systemd[407]: sdio-coordinator.service: Failed with result 'exit-code'.
+[... 2647 similar lines omitted ...]
+Dec 21 01:48:39 systemd[407]: sdio-crossbar.service: Scheduled restart job, restart counter is at 433.
+Dec 21 01:48:39 systemd[407]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 21 01:48:39 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:48:39 systemd[407]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:48:39 systemd[407]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 21 01:48:39 systemd[407]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 21 01:48:42 systemd[407]: sdio-crossbar.service: Scheduled restart job, restart counter is at 434.
+Dec 21 01:48:42 systemd[407]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 21 01:48:42 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:48:42 systemd[407]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:48:42 systemd[407]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 21 01:48:42 systemd[407]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 21 01:48:45 systemd[407]: sdio-crossbar.service: Scheduled restart job, restart counter is at 435.
+Dec 21 01:48:45 systemd[407]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 21 01:48:45 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:48:45 systemd[407]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:48:45 systemd[407]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 21 01:48:45 systemd[407]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 21 01:48:48 systemd[407]: sdio-crossbar.service: Scheduled restart job, restart counter is at 436.
+Dec 21 01:48:48 systemd[407]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 21 01:48:48 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:48:48 systemd[407]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:48:48 systemd[407]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 21 01:48:48 systemd[407]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 21 01:48:52 systemd[407]: sdio-crossbar.service: Scheduled restart job, restart counter is at 437.
+Dec 21 01:48:52 systemd[407]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 21 01:48:52 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:48:52 systemd[407]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:48:52 systemd[407]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 21 01:48:52 systemd[407]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 21 01:48:55 systemd[407]: sdio-crossbar.service: Scheduled restart job, restart counter is at 438.
+Dec 21 01:48:55 systemd[407]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 21 01:48:55 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:48:55 systemd[407]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:48:55 systemd[407]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 21 01:48:55 systemd[407]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 21 01:48:58 systemd[407]: sdio-crossbar.service: Scheduled restart job, restart counter is at 439.
+Dec 21 01:48:58 systemd[407]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 21 01:48:59 systemd[407]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 21 01:49:13 systemd[407]: Started SDIO Crossbar WAMP router (management plane).

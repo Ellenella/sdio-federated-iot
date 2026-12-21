@@ -1,181 +1,168 @@
-# SDI/O federated IoT: presentation and live demo
+# SDI/O-Based Federated IoT Resource Orchestration Using Kubernetes, Crossplane and Stack4Things
 
-About 20 minutes: 8 minutes of slides, 12 minutes of live demo. Three presenters: one at each PC and one at the Ubuntu terminal. The full evidence is in [report.md](report.md).
+Slide deck, about 20 minutes: 10 minutes of slides and 10 minutes of live demonstration. Details and references are in the [report](report.md); commands are in the [runbook](demo-runbook.md).
 
 ---
 
-## Slides
+## Slide 1. Title
 
-### Slide 1: Title
+**SDI/O-Based Federated IoT Resource Orchestration**
 
-**Federated traffic intersections with a software-defined management plane**
+Using Kubernetes, Crossplane and Stack4Things: a smart traffic management case study
 
-- Two intersections on two physical PCs.
-- One Ubuntu WSL2 manager.
-- Data flows peer to peer; the manager only decides whether a flow may exist.
+> **Speaker notes:** Introduce the team. The contribution is the management of shared IoT resources; traffic is the example.
 
-### Slide 2: The problem
+---
 
-- Intersection A gets better timing if it knows the traffic arriving from B.
-- Sharing must be **authorised, revocable and bounded**: no stale or forged data, and no dependence on a central server for local safety.
+## Slide 2. Problem and motivation
 
-### Slide 3: Architecture
+- Intersection A can plan better if it knows the traffic coming from B
+- The two belong to different domains: sharing must be authorized and revocable
+- A device and the data flow it supports are usually managed separately
 
-![System under test](system-diagram.svg)
+> **Speaker notes:** If the two lifecycles are separate, a data flow can outlive the device that justified it.
 
-- **Data path:** Sensor B → Broker B → Agent B → MQTT/TLS 1.3 :8883 → Broker A → Agent A → Controller A.
-- **Control path:** the agents register, poll and acknowledge over WAMP/WSS :8443. The manager never sees a sample.
+---
 
-### Slide 4: How a flow is granted
+## Slide 3. Objective and research questions
 
-1. An operator creates or enables an IOFlow (a Kubernetes resource).
-2. The coordinator offers the **destination** to A first.
-3. A installs it and ACKs.
-4. Only then is the **source** offered to B; B ACKs and starts forwarding.
-5. Every grant is a **lease** of 1–10 s, renewed on each poll. If renewals stop, the agents remove the route themselves.
+**One declarative system for devices and the data flows between domains**
 
-### Slide 4b: Infrastructure decides eligibility
+1. **Federation:** can a flow be declared and revoked at runtime, with direct data exchange?
+2. **Integration:** can verified infrastructure state control authorization?
+3. **Resilience:** does each domain keep working when something fails?
 
-- **Kubernetes → Crossplane → Stack4Things:** a Crossplane `Device` (`sdio-r09-board-1`) makes the provider create a real IoTronic board. Lightning-Rod connects it over verified TLS.
-- **Verified identity:** Device UID `178a76b8…` ↔ IoTronic board `6ea93a59…`. The operator binds it to `intersection-b/sensor-b`.
-- **Admission:** a grant needs all of these: Device allowlisted and Ready, the board ID matching what the provider recorded, IoTronic reporting `online`, and evidence less than 10 s old. Ready alone is not enough.
-- **Effect:** board offline, IoTronic down or mapping removed → no renewals → A falls back to local-only. Restore → a new revision.
+> **Speaker notes:** Slides 8 to 10 answer these questions in the same order.
 
-### Slide 5: Safety rules
+---
 
-- Broker A ACL: B's login may write **only** its ingress topic. Forged controller input and light commands are refused.
-- Agent A rejects samples more than 5 s old or more than 1 s in the future.
-- Controller A falls back to `LOCAL_ONLY` when the remote input is missing for 5 s or the route is removed.
-- The local loop (sensor → controller → light) never depends on the manager.
+## Slide 4. The four technologies
 
-### Slide 6: Results
-
-| Test | Result |
+| Technology | Role |
 | --- | --- |
-| First flow | 470+ samples accepted, 0 rejected |
-| Revocation | fallback 1.43 s after disable |
-| Reactivation | first sample 2.61 s after enable |
-| Sensor fault | fallback 5.01–5.07 s |
-| Manager outage (×2) | local expiry 8.1 s; recovery 12.4 s / 13.0 s |
-| Peer ACL | every forbidden write refused |
-| Automated tests | A 470, B 479, Ubuntu 198 passing |
-| Board identity on the live flow | r29–r35 all granted on Device `178a76b8…` ↔ board `6ea93a59…` |
-| Provider restart | same board ID, no duplicate (×3) |
-| Board offline / mapping removed* | source grant cut 0.0 s / ≤ 0.5 s; new revision on restore |
-| IOFlow deleted* | board and Device untouched |
+| Kubernetes | Holds the desired state of the flow (`IOFlow`) |
+| Crossplane | Manages the board as a Kubernetes resource (`Device`) |
+| Stack4Things | Registers the board and reports whether it is online |
+| SDI/O coordinator | Turns both into short-lived grants |
 
-All figures were measured on two PCs over the real LAN, with clocks synchronised, except rows marked *: Ubuntu with reference agents and the real provider, IoTronic and Lightning-Rod.
-
-### Slide 7: What we found
-
-- **A defect we fixed:** during an outage, the IOFlow status kept claiming fresh data. It now shows `Degraded`, `dataFresh=false`.
-- **Fail-safe under jitter:** a few seconds of Wi-Fi delay on the control path expires B's lease. The flow stops cleanly and returns on a new revision.
-- **Clocks matter:** one PC was 15 s slow, which would have caused every sample to be rejected.
-
-### Slide 8: Limitations and next steps
-
-- Provider failure cases (board offline, mapping removed) are verified on Ubuntu only. With the Windows agents only the positive path is evidenced so far.
-- The 10-minute independence run and an outage with WSL2 stopped are not covered.
-- A boot race (a slow Crossbar start left the coordinator down) was found and fixed; a Crossbar restart with the Windows agents is not yet tested.
-- Next steps:
-  - more tolerance for control-path jitter;
-  - resuming a still-offered revision;
-  - faster recovery after a manager restart;
-  - connect and disconnect logging.
+> **Speaker notes:** The Stack4Things provider is the one published by MDSLab, built from a fixed commit with one small patch.
 
 ---
 
-## Live demo script
+## Slide 5. Architecture
 
-Keep both PCs close to the phone hotspot and avoid other traffic on it. Say at the start that a brief fallback to local-only is the designed behaviour, not a failure.
+![System architecture](system-diagram.svg)
 
-### Before the audience arrives (about 15 minutes)
+**Data goes directly from B to A. The manager only grants and revokes.**
 
-1. Put both PCs on the hotspot. Check that A is 10.174.114.82 and B is 10.174.114.56.
-2. Synchronise both clocks with `w32tm /resync`. Check the offset with `w32tm /stripchart /computer:time.windows.com /samples:3 /dataonly`.
-3. Ubuntu: Crossbar, coordinator and reconciler are running, and the IOFlow `b-sensor-to-a-remote-1` is enabled.
-4. Start the edge components, with one operator per PC:
-   - A: Broker A, the local loop (sensor, controller, light) and Agent A.
-   - B: Broker B, its local loop and Agent B.
-5. On A, open two windows that follow the logs:
-   - `Get-Content logs\agent-a-live.log -Wait -Tail 5`
-   - `Get-Content logs\<run>-traffic_controller.jsonl -Wait | Select-String controller_mode`
-6. On Ubuntu (WSL terminal, in `~/DS/sdio-federated-iot`), check that all three units are active. If a unit is still `inactive` about 2 minutes after a WSL restart, start it (`demo-runbook.md` §0). Then keep the IOFlow status on screen:
+> **Speaker notes:** Two physical PCs. Ubuntu runs inside PC A, so it is a separate environment but not a third machine.
 
-   ```bash
-   systemctl --user is-active sdio-crossbar sdio-coordinator sdio-reconciler
-   kubectl get ioflow -n sdio b-sensor-to-a-remote-1 -w \
-     -o custom-columns='PHASE:.status.phase,REV:.status.routeRevision,CONFIGURED:.status.configured,FRESH:.status.dataFresh,REASON:.status.reason'
-   ```
+---
 
-### The demo
+## Slide 6. How a flow is authorized
 
-1. **Architecture (2 min).** Show slide 3. Data goes straight from B to A; the manager only grants and revokes. The local loops never depend on it.
-2. **The flow is live (2 min).**
-   - On A, point at `poll ok: 1 assignment(s) [('destination', …)]`, and at the controller in `LOCAL_PLUS_REMOTE` with a longer green time.
-   - On Ubuntu, the IOFlow is `Configured` with `dataFresh=true`.
-2b. **Infrastructure identity (2 min).** On Ubuntu, show the chain from Kubernetes to IoTronic to the flow (`demo-runbook.md` §§2–4, §6):
-   - `kubectl get devices.iot.s4t.crossplane.io` → `sdio-r09-board-1  True  True`;
-   - `scripts/s4t_api.sh boards` → the same board ID, `online`;
-   - `sdio_operator.py status intersection-b sensor-b` → `eligible true`, the flow `configured`.
+1. The operator declares an `IOFlow`
+2. The coordinator checks the board: allowlisted, correct ID, online, checked within the last 10 s
+3. A accepts the route first, then B starts sending
+4. Each grant is a lease of 1–10 s, renewed by polling
 
-   Optional, only if both Windows operators agree beforehand (rehearsed only with reference agents): remove the mapping and restore it (`demo-runbook.md` §7). A falls back, then recovers on a new revision.
-3. **Security (1 min).** Describe the peer ACL test: B's login can write only its ingress topic, and forged controller input and light commands were refused. Don't run it live.
-4. **Revoke (2 min).**
-   - Ubuntu disables the IOFlow:
+**No renewal means no flow.**
 
-     ```bash
-     kubectl patch ioflow b-sensor-to-a-remote-1 -n sdio --type=merge -p '{"spec":{"enabled":false}}'
-     ```
+> **Speaker notes:** The lease expires on the agent itself, so revocation does not depend on reaching it.
 
-   - Within about 2 s the IOFlow shows Pending "disabled".
-   - Within about 1.5 s, A logs the route removal and `ack remove`, and the controller switches to `LOCAL_ONLY`.
-   - A's light keeps cycling.
-5. **Re-enable (1 min).** Ubuntu enables the IOFlow again:
+---
 
-   ```bash
-   kubectl patch ioflow b-sensor-to-a-remote-1 -n sdio --type=merge -p '{"spec":{"enabled":true}}'
-   ```
+## Slide 7. How it was tested
 
-   The IOFlow is Configured on the next revision in about 4.4 s. A new revision is issued: A's install ACK comes first, then B's, and Controller A is in `LOCAL_PLUS_REMOTE` within about 3 s.
-6. **Management outage (3 min).**
-   - Ubuntu stops only the coordinator. The `--job-mode=ignore-dependencies` option is required, because a plain stop would also stop the reconciler, which depends on it:
+| Environment | What was tested |
+| --- | --- |
+| **Two PCs**, real agents and live data | Federation, revocation, sensor failure, coordinator outage |
+| **Ubuntu**, real Crossplane and Stack4Things, reference agents | Board lifecycle, board failure, mapping changes, flow deletion |
 
-     ```bash
-     systemctl --user stop --job-mode=ignore-dependencies sdio-coordinator
-     ```
+> **Speaker notes:** State this distinction clearly. The infrastructure failures were not run with the Windows agents.
 
-   - The IOFlow shows `ManagementUnreachable` at once.
-   - A logs `no_such_procedure` but keeps its route until the lease ends, about 8 s, then falls back.
-   - The IOFlow turns `Degraded` with `dataFresh=false`.
-   - Start the coordinator again, and show when it was ready:
+---
 
-     ```bash
-     systemctl --user start sdio-coordinator
-     grep "coordinator ready" ~/.local/state/sdio/logs/coordinator.log | tail -1
-     ```
+## Slide 8. Result 1: federation works
 
-   - After it is ready, the coordinator first waits one maximum lease for safety. Both agents re-register, and the flow is back about 13 s later on a fresh revision.
-7. **Close (1 min).** Show slides 6 and 7.
+| Measure (two PCs) | Result |
+| --- | --- |
+| Samples received and accepted by A | 4,026 of 4,026 |
+| Local-only after revocation | 1.43 s |
+| First sample after reactivation | 2.61 s |
+| Forbidden writes refused by Broker A | 6 of 6 |
 
-### Recording numbers during the demo (optional)
+> **Speaker notes:** The broker log shows the data arriving from PC B's own address, which confirms the direct path.
 
-Ubuntu's timed scripts do the same actions and also write the timeline to `docs/report/evidence/`. Use them only if the demo run should be recorded:
+---
 
-```bash
-env -u PYTHONPATH .venv/bin/python scripts/revocation_evidence.py   # needs the flow Configured
-env -u PYTHONPATH .venv/bin/python scripts/reenable_evidence.py     # needs the flow disabled
-env -u PYTHONPATH .venv/bin/python scripts/outage_evidence.py --down 60 --watch 45
-```
+## Slide 9. Result 2: infrastructure controls the flow
 
-### If something goes wrong
+| Test | Result | Environment |
+| --- | --- | --- |
+| Live flow authorized by the verified board | All 7 revisions | Two PCs |
+| Provider restarted | Same board ID, no duplicate | Ubuntu |
+| Wrong board ID | Refused | Ubuntu |
+| Board offline | Source grant withdrawn | Ubuntu |
+| Mapping removed | Grants gone within 0.5 s | Ubuntu |
+| Flow deleted | Board unaffected | Ubuntu |
 
-- **The flow does not come back:** check that both agents logged `register ok`, then restart only the affected agent.
-- **Samples rejected as too old or from the future:** a clock has drifted; resynchronise it.
-- **B's link keeps dropping:** move the PCs nearer the phone. The fallbacks themselves demonstrate the fail-safe design.
+> **Speaker notes:** Crossplane still reported the board as Ready while it was offline, so the coordinator also asks IoTronic.
 
-### Afterwards
+---
 
-Stop only the processes you started. If the lab setup is no longer needed:
-- roll back A's network changes by running `scripts\windows\a-admin-network.ps1 -Rollback` in an admin shell;
-- remove the 8883 firewall rule.
+## Slide 10. Result 3: failures are contained
+
+| Fault (two PCs, two runs each) | A in local-only mode | Recovery |
+| --- | --- | --- |
+| Sensor B stops | 5.0–5.1 s after the last sample | With the first new sample |
+| Coordinator stops | 7.9–8.1 s after the stop | 12.4–13.0 s after it is ready |
+
+**Light A kept cycling throughout.**
+
+> **Speaker notes:** Most of the recovery time is a deliberate wait for old leases to expire.
+
+---
+
+## Slide 11. Live demonstration
+
+1. Show the board in Kubernetes and in IoTronic
+2. Show the live flow and Controller A using remote data
+3. Disable the flow, then enable it again
+4. Stop the coordinator, then restart it
+
+> **Speaker notes:** Follow the presenter sequence in the runbook. A brief fallback caused by Wi-Fi delay is designed behaviour. If the flow does not return, continue with slide 12.
+
+---
+
+## Slide 12. Lessons learned
+
+- **Status must be honest:** the flow once reported fresh data during an outage; corrected and retested
+- **Short leases are a trade-off:** safer revocation, but sensitive to network delay
+- **Clocks matter:** one PC was 15 s slow, enough to reject valid data
+
+> **Speaker notes:** Controller A fell back three times without an injected fault, for between 2 and 6 s. Two were traced to delayed polls; the third was not investigated.
+
+---
+
+## Slide 13. Limitations and future work
+
+- Infrastructure failures still to be tested with the Windows agents
+- Ten-minute run without management still to be done
+- One flow, one direction, a virtual board and simulated traffic
+
+**Next:** close these test gaps, tolerate longer network delays, then add physical boards and more domains
+
+> **Speaker notes:** Local autonomy and lifecycle integration are therefore reported as partially demonstrated.
+
+---
+
+## Slide 14. Conclusion
+
+- Devices and data flows can be managed in one declarative workflow
+- The state of the infrastructure decides whether data may flow
+- Data stays direct, and each domain can work alone
+
+**Questions?**
+
+> **Speaker notes:** Return to slide 5 if questions concern the architecture.

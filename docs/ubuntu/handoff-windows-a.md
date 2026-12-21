@@ -1,11 +1,11 @@
-# Handoff: Ubuntu WSL2 → Windows A (OpenCode)
+# Handoff: Ubuntu WSL2 → Windows A
 
 ```text
 From / to:      Ubuntu WSL2 management session -> Windows A owner
 Environment:    Ubuntu 22.04 on WSL2 (mirrored networking) running ON Windows A. Nothing was run on native Windows A or on B.
 Git:            branch master, no commits; all files untracked. Nothing staged or committed.
 Contract:       provisional-ubuntu-v1 (proposal, NOT agreed). Profile: isolated.
-Spec docs:      AGENTS.md and docs/implementation-*.md are NOT in the repo; Ubuntu worked from skills/sdio-* only.
+Spec docs:      docs/implementation-*.md are NOT in the repo; Ubuntu worked from a local summary of the spec rules only.
 ```
 
 ## 0. MQTT and WAMP are two separate planes
@@ -104,4 +104,4 @@ Rules Ubuntu relies on:
 4. **Decision: 1883.** May Ubuntu disable the WSL Mosquitto?
 5. **Decision: hostname.** Is `sdio-mgmt.lab` OK (A → 127.0.0.1, B → A's LAN IP)? The certificate would carry that name only, with no IP addresses.
 6. **Contract review with B:** `offer_seq` plus re-ACK on renewal, `removals[]`, `not_registered`, per-domain router roles, identifier pattern, `controller_sync` meaning.
-7. **Missing spec:** please add `AGENTS.md` and `docs/*.md` to the repo so all three sessions check against the same text.
+7. **Missing spec:** please add `docs/*.md` to the repo so all three workstreams check against the same text.

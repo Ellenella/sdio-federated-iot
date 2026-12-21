@@ -1,6 +1,6 @@
 # Contract review: Gate 1 — A's contracts vs Windows B handoff and Ubuntu provisional-ubuntu-v1
 
-Date 2026-12-17. Reviewer: Windows A workstream. Method: `/sdio-contract-review`. Inputs: specification v1.0 §§6, 8, 12; A's code in this checkout; the Windows B handoff as summarized in `milestone-plan-2026-12-17.md` §3 (B's files are not on PC A); Ubuntu's handoff and `src/federation/contracts.py` in the WSL checkout (`~/DS/sdio-federated-iot`, read-only).
+Date 2026-12-17. Reviewer: Windows A workstream. Method: contract review. Inputs: specification v1.0 §§6, 8, 12; A's code in this checkout; the Windows B handoff as summarized in `milestone-plan-2026-12-17.md` §3 (B's files are not on PC A); Ubuntu's handoff and `src/federation/contracts.py` in the WSL checkout (`~/DS/sdio-federated-iot`, read-only).
 
 **Status: PROPOSAL.** Nothing here is agreed by B or Ubuntu. The specification governs wire formats; where a peer needs something the spec lacks, it is listed as a proposed amendment, not adopted silently.
 

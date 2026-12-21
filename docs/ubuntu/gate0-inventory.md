@@ -60,4 +60,4 @@ Under mirrored networking, anything listening on a non-loopback address is a LAN
 3. **Addresses must be re-confirmed** by the Windows A and B owners before any LAN test. The certificate plan avoids IP SANs for this reason.
 4. **Before any LAN listener is opened**, K3s 6443/10250, Traefik 80/443 and sshd are LAN-exposure candidates. Windows A needs to report the Hyper-V firewall state (see the exposure plan).
 5. The WSL mosquitto on 1883 should be disabled before Windows A's native Mosquitto tests (needs approval).
-6. Missing inputs: `AGENTS.md` and `docs/implementation-*.md`, `docs/detailed-software-design.md` and `docs/skills-guide.md` aren't in this repository or its parent. This slice follows the repo skills (`skills/sdio-*`), which restate the key spec rules. It hasn't been checked against the specification text.
+6. Missing inputs: `docs/implementation-*.md` and `docs/detailed-software-design.md` aren't in this repository or its parent. This slice follows a local summary of the key spec rules. It hasn't been checked against the specification text.

@@ -1,6 +1,6 @@
 """Board eligibility for isolated and integrated profiles.
 
-Integrated rules (skills: sdio-ubuntu-management step 6, spec §12):
+Integrated rules (spec §12):
 - operator-owned mapping (scope, managed UID, external board ID) required;
 - evidence comes ONLY from ``refresh()`` (periodic management tick, off the
   MQTT path); request paths (poll/discover/snapshot) read the cache and never

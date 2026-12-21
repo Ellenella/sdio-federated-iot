@@ -50,17 +50,6 @@ configs/mosquitto/*.conf
 !configs/mosquitto/*.conf.example
 !configs/mosquitto/*.example.conf
 
-# Agent tooling and instructions: kept on each PC, never in the shared repository
-.claude/
-.opencode/
-AGENTS.md
-AGENT-START.md
-CLAUDE.md
-docs/skills-guide.md
-docs/*_claude*
-scripts/check_skills.py
-tests/test_skills.py
-
 # Local virtual-environment backups
 .venv-py314.bak/
 
@@ -69,7 +58,6 @@ tests/test_skills.py
 *.local.yaml
 configs/mosquitto/passwords
 configs/mosquitto/*.local.*
-.claude/settings.local.json
 
 # Ubuntu management plane: runtime artifacts, secrets and local tooling
 *.sqlite3-*
@@ -78,11 +66,7 @@ tickets.env
 *.csr
 results/
 .crossbar/
-CLAUDE.local.md
-skills/
 plans/
-*claude*plan*
-*plan*claude*
 
 # Recorded evidence keeps its logs
 !docs/report/evidence/**/*.log

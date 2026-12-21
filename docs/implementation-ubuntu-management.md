@@ -3,7 +3,7 @@
 ## Confirmed topology
 
 Ubuntu is a WSL2 environment ON WINDOWS A, not a third independent physical PC. The project has three logical environments on two physical hosts:
-- Windows A: OpenCode; native Intersection A broker and edge application.
+- Windows A: native Intersection A broker and edge application.
 - Windows B: native Intersection B and shared agent/transport/source implementation.
 - Ubuntu WSL2 on A: this workstream; management only.
 

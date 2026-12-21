@@ -3,7 +3,7 @@
 ## Fixed context
 
 Three logical environments on TWO physical PCs:
-- Windows A / Intersection A: OpenCode; destination and shared/local simulation ownership.
+- Windows A / Intersection A: destination and shared/local simulation ownership.
 - Windows B / Intersection B: this workstream; source and shared edge transport/agent ownership.
 - Ubuntu manager: another workstream, WSL2 ON WINDOWS A, not a separate physical PC.
 

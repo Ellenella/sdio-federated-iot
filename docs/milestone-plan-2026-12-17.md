@@ -1,6 +1,6 @@
 # Milestone status and next plan — 2026-12-17
 
-Working plan, not evidence. **Updated later on 2026-12-17** with the Ubuntu handoff, A's Gate 0 read-only report (`docs/handoffs/2026-12-17-windows-a-gate0-report.md`) and A's Gate 1 contract work (`docs/contract-review-2026-12-17.md`). Built from: AGENTS.md, the specification (§13 milestones, §12 integration gate, §15 open decisions), the three machine plans, the Windows B handoff of 2026-12-17, and an inspection of this checkout (Windows A content). The Ubuntu handoff arrived (provisional-ubuntu-v1, 91 isolated tests, nothing executed against Crossbar/K3s/provider). Its checkout in WSL is separate and lacks `AGENTS.md` and the spec/design docs.
+Working plan, not evidence. **Updated later on 2026-12-17** with the Ubuntu handoff, A's Gate 0 read-only report (`docs/handoffs/2026-12-17-windows-a-gate0-report.md`) and A's Gate 1 contract work (`docs/contract-review-2026-12-17.md`). Built from: the specification (§13 milestones, §12 integration gate, §15 open decisions), the three machine plans, the Windows B handoff of 2026-12-17, and an inspection of this checkout (Windows A content). The Ubuntu handoff arrived (provisional-ubuntu-v1, 91 isolated tests, nothing executed against Crossbar/K3s/provider). Its checkout in WSL is separate and lacks the spec/design docs.
 
 ## 1. Research goal and contribution (what everything below serves)
 
@@ -36,7 +36,7 @@ Observed 2026-12-17 ~18:15 UTC (read-only): Ubuntu now runs Crossbar on `10.174.
 
 ## 3. Contract reconciliation: B's handoff against A's actual code
 
-These conflicts were found by reading A's code. They must be resolved before B's files can join the shared tree. Use `/sdio-contract-review`.
+These conflicts were found by reading A's code. They must be resolved before B's files can join the shared tree.
 
 | # | Topic | Windows B assumed | Windows A actually has | Proposed resolution (needs owner agreement) |
 |---|---|---|---|---|
@@ -59,7 +59,7 @@ These conflicts were found by reading A's code. They must be resolved before B's
 5. **Exit:** one commit ID; A's 259 tests and B's 31 tests pass on **both** PCs from the same revision. Plain Windows CI optional.
 
 ### Step 2: Gate 0 / M0, the real network (in parallel with Step 1; needs both PCs and WSL)
-Use `/sdio-network-preflight`.
+Run the network preflight checks.
 1. Both PCs on the hotspot; record addresses and subnet; check client isolation with a temporary TCP listener B→A.
 2. Broker A: TLS listener on 8883, lab CA, a certificate whose SAN matches what B dials, `peer-b` identity, ACL limited to `domains/intersection-a/federation/ingress/intersection-b/#`. Scope the firewall rule to B's address. Ask before any firewall change.
 3. Verify from B: the allowed ingress write succeeds; writes to A's stable input and light command are denied, checked **by delivery, not SUBACK** (B's finding).
@@ -88,12 +88,12 @@ Corrections to the Gate 0 network plan from the earlier session (checked against
 2. **Exit:** E2 (authorized snapshot; denied request leaks no metadata), plus an API-driven route without a hard-coded peer.
 
 ### Parallel track: R09 provider verification (Ubuntu; start now)
-Use `/sdio-provider-verification`. Pin the provider and image, provision one disposable virtual board, check its identity on both sides, restart and verify there are no duplicates, then clean up. Report early if a custom provider would be required; that changes the scope.
+Pin the provider and image, provision one disposable virtual board, check its identity on both sides, restart and verify there are no duplicates, then clean up. Report early if a custom provider would be required; that changes the scope.
 
 ### Later
 - M4 / E3: IOFlow by `kubectl`, enable/disable/delete, Controller A PID unchanged.
 - M5 / E4a–E4b: stop only Sensor B; stop only WSL/management. Bounded fallback and recovery with a fresh revision.
-- M6: R10a–d against the same board and source; correlated evidence via `/sdio-integration-validation`.
+- M6: R10a–d against the same board and source; correlated evidence.
 
 ## 5. When the Ubuntu handoff arrives, check
 - Status of its M1–M3 items, Gate 0 WSL exposure, and the provider investigation.

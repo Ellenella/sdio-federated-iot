@@ -21,7 +21,7 @@ Current repository state (2026-12-17): B modules, config, Mosquitto templates an
 
 ## M0 — Prove the real LAN
 
-Goal: know, with evidence, that B can reach A's broker and Ubuntu's WAMP router over the hotspot. Skill: `sdio-network-preflight`.
+Goal: know, with evidence, that B can reach A's broker and Ubuntu's WAMP router over the hotspot.
 
 Tasks
 - [x] Record hotspot provider, B address/subnet, Windows version, Python and Mosquitto versions, power/sleep behavior (Mosquitto 2.1.4 installed 2026-12-17; see [results](m0-windows-b-preflight.md)).
@@ -36,7 +36,7 @@ Exit criteria
 
 ## M1 — Contracts and transport adapters
 
-Goal: tested MQTT and WAMP adapters that the shared agent can build on. Skills: `sdio-contract-review`, `sdio-windows-b`.
+Goal: tested MQTT and WAMP adapters that the shared agent can build on.
 
 Tasks
 - [x] Contribute transport requirements and JSON fixtures (`tests/fixtures/contract/`, 16 files, checked against the code by a test); [ ] wait for the reviewed checkpoint.
@@ -100,7 +100,7 @@ Exit criteria
 
 ## M5 — Fault tests (E4a/E4b) and handoff
 
-Goal: bounded fallback and recovery under faults, then a clean handoff. Skills: `sdio-integration-validation`, `sdio-handoff`.
+Goal: bounded fallback and recovery under faults, then a clean handoff.
 
 Tasks (each fault action approved before running)
 - [ ] Sensor B silence with agent alive; boot restart; duplicate/reordered observations. Mock done (`tests/unit/test_faults.py`); repeat multi-host.

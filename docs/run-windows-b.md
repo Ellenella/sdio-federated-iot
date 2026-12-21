@@ -1,6 +1,6 @@
 # Running Windows B
 
-Environment: native Windows B, project `.venv` (Python 3.12). Rules: [AGENTS.md](../AGENTS.md). State and open items: [handoff](handoff-windows-b.md), [milestones](milestones-windows-b.md).
+Environment: native Windows B, project `.venv` (Python 3.12). State and open items: [handoff](handoff-windows-b.md), [milestones](milestones-windows-b.md).
 
 ## Tests (no network, no secrets)
 

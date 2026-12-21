@@ -160,4 +160,4 @@ Still needed: Hyper-V firewall change (Windows A owner), git push. (Auto-start v
 - The WSS listener on the LAN address is live **before** the Hyper-V firewall scoping. Ticket auth + TLS protect it, but anyone on the hotspot can reach the TLS port, and K3s/Traefik remain exposed as before.
 - After a WSL or Windows reboot the stack starts by itself (about 100 s). The coordinator fails closed and is restarted by systemd until IoTronic/Keystone answers (16 restarts on 2026-12-20). The reference agents do not auto-start: they are test tools, not part of the stack.
 - The ROS `PYTHONPATH` in this shell breaks the venv, so the launcher and test commands clear it.
-- Spec docs (`AGENTS.md`, `docs/implementation-*.md`) are still missing from the repo.
+- Spec docs (`docs/implementation-*.md`) are still missing from the repo.

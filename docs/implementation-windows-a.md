@@ -1,8 +1,8 @@
-# Windows A implementation plan — OpenCode
+# Windows A implementation plan
 
 ## Confirmed deployment and scope
 
-- Windows A: this OpenCode session; Intersection A, native Mosquitto A and edge processes.
+- Windows A: this workstream; Intersection A, native Mosquitto A and edge processes.
 - Windows B: Intersection B, native Mosquitto B and edge processes.
 - Ubuntu management: inside WSL2 on Windows A; Crossbar, coordinator, SQLite, K3s and reconciler.
 - Three logical environments on TWO physical PCs. Do not describe WSL2 as a third independent physical PC.

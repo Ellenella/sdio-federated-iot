@@ -1,0 +1,16 @@
+2026-12-20T18:47:07.320Z +  0.000s kubectl patch spec.enabled=false submitted (returned after 0.450s); flow uid 7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e, revision 29
+2026-12-20T18:47:07.773Z +  0.454s destination (intersection-a) route state -> active
+2026-12-20T18:47:07.774Z +  0.454s source (intersection-b) route state -> active
+2026-12-20T18:47:08.200Z +  0.880s IOFlow status: phase=Configured cleanupComplete=False reason='destination and source ACKed current revision'
+2026-12-20T18:47:09.247Z +  1.927s IOFlow status: phase=Pending cleanupComplete=False reason='disabled'
+2026-12-20T18:47:08.586Z +  1.267s coordinator stored the disabled intent (revocation observed)
+2026-12-20T18:47:09.348Z +  2.028s destination (intersection-a) route state -> removed (removal ACKed)
+2026-12-20T18:47:07.638Z +  0.318s destination: last renewal served before withdrawal
+2026-12-20T18:47:08.671Z +  1.351s destination: route terminal (removed)
+2026-12-20T18:47:09.348Z +  2.028s source (intersection-b) route state -> retiring (intent disabled)
+2026-12-20T18:47:08.512Z +  1.192s source: last renewal served before withdrawal
+2026-12-20T18:47:08.671Z +  1.351s destination: removal ACK from intersection-a
+2026-12-20T18:47:10.128Z +  2.808s source (intersection-b) route state -> removed (removal ACKed)
+2026-12-20T18:47:09.579Z +  2.259s source: route terminal (removed)
+2026-12-20T18:47:09.579Z +  2.259s source: removal ACK from intersection-b
+2026-12-20T18:47:12.798Z +  5.478s IOFlow status: phase=Pending cleanupComplete=True reason='disabled'

@@ -1,0 +1,268 @@
+{
+ "complete": true,
+ "level": "integrated, local host; reference agents on loopback, not Windows agents; no MQTT data",
+ "results": [
+  {
+   "checks": {
+    "IOFlow reported ManagementUnreachable": true,
+    "coordinator rejoined": true,
+    "coordinator same PID": true,
+    "flow configured on a new revision": true,
+    "no systemd restart of coordinator/reconciler": true,
+    "reconciler rejoined": true,
+    "reconciler same PID": true,
+    "single ticker (no second 'coordinator ready')": true
+   },
+   "expected": "in-process reconnect, honest IOFlow status, flow back on a new revision",
+   "kind": "integration (live Crossbar + coordinator + reconciler + K3s; reference agents)",
+   "observed": {
+    "coordinator_log": [
+     "2026-12-20 23:40:33,597 sdio.coordinator.wamp WARNING coordinator lost the router connection; reconnecting (ticks continue, leases expire on schedule)",
+     "2026-12-20 23:40:40,312 sdio.coordinator.wamp INFO coordinator joined realm=sdio as sdio-coordinator; registering procedures",
+     "2026-12-20 23:40:40,329 sdio.coordinator.wamp INFO coordinator rejoined router; procedures registered again (contract sdio-spec-v1)"
+    ],
+    "ioflow_statuses": [
+     {
+      "fresh": false,
+      "phase": "Configured",
+      "reason": "destination and source ACKed current revision",
+      "rev": 2,
+      "unreachable": "True"
+     },
+     {
+      "fresh": false,
+      "phase": "Pending",
+      "reason": "destination offered (new revision)",
+      "rev": 3,
+      "unreachable": "False"
+     },
+     {
+      "fresh": false,
+      "phase": "Configured",
+      "reason": "destination and source ACKed current revision",
+      "rev": 3,
+      "unreachable": "False"
+     }
+    ],
+    "procs_after": {
+     "sdio-coordinator": {
+      "pid": "73917",
+      "restarts": "0"
+     },
+     "sdio-reconciler": {
+      "pid": "73918",
+      "restarts": "0"
+     }
+    },
+    "procs_before": {
+     "sdio-coordinator": {
+      "pid": "73917",
+      "restarts": "0"
+     },
+     "sdio-reconciler": {
+      "pid": "73918",
+      "restarts": "0"
+     }
+    },
+    "reconciler_log": [
+     "2026-12-20 23:40:33,601 sdio.reconciler WARNING reconciler lost the router connection; reconnecting (passes continue, IOFlow status reports ManagementUnreachable)",
+     "2026-12-20 23:40:36,442 sdio.reconciler WARNING flow 65715128-852b-4676-965a-4bc5cba2d64f: ManagementUnreachable (0.0s) phase=Configured dataFresh=False",
+     "2026-12-20 23:40:36,443 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:40:39,307 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:40:41,847 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:40:42,368 sdio.reconciler INFO reconciler joined; full sync every 2.0s (epoch 02e88f27c1094c369db9c2c49808b3a9)",
+     "2026-12-20 23:40:44,168 sdio.reconciler INFO coordinator reachable again after 8.0s",
+     "2026-12-20 23:40:44,505 sdio.reconciler INFO flow 65715128-852b-4676-965a-4bc5cba2d64f phase=Pending rev=3 reason=destination offered (new revision)",
+     "2026-12-20 23:40:46,982 sdio.reconciler INFO flow 65715128-852b-4676-965a-4bc5cba2d64f phase=Configured rev=3 reason=destination and source ACKed current revision"
+    ],
+    "revision_after": 3,
+    "revision_before": 2,
+    "seconds_agents_restart_to_configured": 3.5,
+    "seconds_fault_to_socket": 0.0,
+    "seconds_to_coordinator_rejoin_after_socket": 0.3,
+    "seconds_to_reconciler_rejoin_after_coordinator": 2.1
+   },
+   "result": "pass",
+   "test": "S1 graceful Crossbar restart"
+  },
+  {
+   "checks": {
+    "IOFlow reported ManagementUnreachable": true,
+    "coordinator rejoined": true,
+    "coordinator same PID": true,
+    "flow configured on a new revision": true,
+    "no systemd restart of coordinator/reconciler": true,
+    "reconciler rejoined": true,
+    "reconciler same PID": true,
+    "single ticker (no second 'coordinator ready')": true
+   },
+   "expected": "in-process reconnect, honest IOFlow status, flow back on a new revision",
+   "kind": "integration (live Crossbar + coordinator + reconciler + K3s; reference agents)",
+   "observed": {
+    "coordinator_log": [
+     "2026-12-20 23:40:52,868 sdio.coordinator.wamp WARNING coordinator lost the router connection; reconnecting (ticks continue, leases expire on schedule)",
+     "2026-12-20 23:41:02,889 sdio.coordinator.wamp INFO coordinator joined realm=sdio as sdio-coordinator; registering procedures",
+     "2026-12-20 23:41:02,912 sdio.coordinator.wamp INFO coordinator rejoined router; procedures registered again (contract sdio-spec-v1)"
+    ],
+    "ioflow_statuses": [
+     {
+      "fresh": false,
+      "phase": "Configured",
+      "reason": "destination and source ACKed current revision",
+      "rev": 3,
+      "unreachable": "True"
+     },
+     {
+      "fresh": false,
+      "phase": "Pending",
+      "reason": "destination offered (new revision)",
+      "rev": 4,
+      "unreachable": "False"
+     },
+     {
+      "fresh": false,
+      "phase": "Configured",
+      "reason": "destination and source ACKed current revision",
+      "rev": 4,
+      "unreachable": "False"
+     }
+    ],
+    "procs_after": {
+     "sdio-coordinator": {
+      "pid": "73917",
+      "restarts": "0"
+     },
+     "sdio-reconciler": {
+      "pid": "73918",
+      "restarts": "0"
+     }
+    },
+    "procs_before": {
+     "sdio-coordinator": {
+      "pid": "73917",
+      "restarts": "0"
+     },
+     "sdio-reconciler": {
+      "pid": "73918",
+      "restarts": "0"
+     }
+    },
+    "reconciler_log": [
+     "2026-12-20 23:40:52,868 sdio.reconciler WARNING reconciler lost the router connection; reconnecting (passes continue, IOFlow status reports ManagementUnreachable)",
+     "2026-12-20 23:40:54,224 sdio.reconciler WARNING flow 65715128-852b-4676-965a-4bc5cba2d64f: ManagementUnreachable (0.0s) phase=Configured dataFresh=False",
+     "2026-12-20 23:40:54,225 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:40:56,743 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:40:59,202 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:41:01,807 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:41:02,887 sdio.reconciler INFO reconciler joined; full sync every 2.0s (epoch 02e88f27c1094c369db9c2c49808b3a9)",
+     "2026-12-20 23:41:04,325 sdio.reconciler INFO coordinator reachable again after 10.3s",
+     "2026-12-20 23:41:04,673 sdio.reconciler INFO flow 65715128-852b-4676-965a-4bc5cba2d64f phase=Pending rev=4 reason=destination offered (new revision)",
+     "2026-12-20 23:41:07,102 sdio.reconciler INFO flow 65715128-852b-4676-965a-4bc5cba2d64f phase=Configured rev=4 reason=destination and source ACKed current revision"
+    ],
+    "revision_after": 4,
+    "revision_before": 3,
+    "seconds_agents_restart_to_configured": 3.2,
+    "seconds_fault_to_socket": 0.0,
+    "seconds_to_coordinator_rejoin_after_socket": 9.3,
+    "seconds_to_reconciler_rejoin_after_coordinator": 0.0
+   },
+   "result": "pass",
+   "test": "S2 Crossbar killed (SIGKILL), systemd restarts it"
+  },
+  {
+   "checks": {
+    "IOFlow Degraded with dataFresh=false during the outage": true,
+    "IOFlow reported ManagementUnreachable": true,
+    "coordinator rejoined": true,
+    "coordinator same PID": true,
+    "flow configured on a new revision": true,
+    "no systemd restart of coordinator/reconciler": true,
+    "reconciler rejoined": true,
+    "reconciler same PID": true,
+    "single ticker (no second 'coordinator ready')": true
+   },
+   "expected": "in-process reconnect, honest IOFlow status, flow back on a new revision",
+   "kind": "integration (live Crossbar + coordinator + reconciler + K3s; reference agents)",
+   "observed": {
+    "coordinator_log": [
+     "2026-12-20 23:41:13,541 sdio.coordinator.wamp WARNING coordinator lost the router connection; reconnecting (ticks continue, leases expire on schedule)",
+     "2026-12-20 23:41:43,570 sdio.coordinator.wamp INFO coordinator joined realm=sdio as sdio-coordinator; registering procedures",
+     "2026-12-20 23:41:43,606 sdio.coordinator.wamp INFO coordinator rejoined router; procedures registered again (contract sdio-spec-v1)"
+    ],
+    "ioflow_statuses": [
+     {
+      "fresh": false,
+      "phase": "Configured",
+      "reason": "destination and source ACKed current revision",
+      "rev": 4,
+      "unreachable": "True"
+     },
+     {
+      "fresh": false,
+      "phase": "Degraded",
+      "reason": "management unreachable",
+      "rev": 4,
+      "unreachable": "True"
+     },
+     {
+      "fresh": false,
+      "phase": "Pending",
+      "reason": "destination offered (new revision)",
+      "rev": 5,
+      "unreachable": "False"
+     },
+     {
+      "fresh": false,
+      "phase": "Configured",
+      "reason": "destination and source ACKed current revision",
+      "rev": 5,
+      "unreachable": "False"
+     }
+    ],
+    "procs_after": {
+     "sdio-coordinator": {
+      "pid": "73917",
+      "restarts": "0"
+     },
+     "sdio-reconciler": {
+      "pid": "73918",
+      "restarts": "0"
+     }
+    },
+    "procs_before": {
+     "sdio-coordinator": {
+      "pid": "73917",
+      "restarts": "0"
+     },
+     "sdio-reconciler": {
+      "pid": "73918",
+      "restarts": "0"
+     }
+    },
+    "reconciler_log": [
+     "2026-12-20 23:41:13,543 sdio.reconciler WARNING reconciler lost the router connection; reconnecting (passes continue, IOFlow status reports ManagementUnreachable)",
+     "2026-12-20 23:41:14,610 sdio.reconciler WARNING flow 65715128-852b-4676-965a-4bc5cba2d64f: ManagementUnreachable (0.0s) phase=Configured dataFresh=False",
+     "2026-12-20 23:41:14,611 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:41:17,177 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:41:19,635 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:41:22,060 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:41:25,587 sdio.reconciler WARNING flow 65715128-852b-4676-965a-4bc5cba2d64f: ManagementUnreachable (10.6s) phase=Degraded dataFresh=False",
+     "2026-12-20 23:41:25,588 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:41:28,289 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:41:30,795 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:41:33,242 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected",
+     "2026-12-20 23:41:35,953 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: router not connected"
+    ],
+    "revision_after": 5,
+    "revision_before": 4,
+    "seconds_agents_restart_to_configured": 4.8,
+    "seconds_fault_to_socket": 0.0,
+    "seconds_to_coordinator_rejoin_after_socket": 2.1,
+    "seconds_to_reconciler_rejoin_after_coordinator": 0.0
+   },
+   "result": "pass",
+   "test": "S3 Crossbar stopped 20 s (> longest lease)"
+  }
+ ],
+ "run_id": "20261220T2245Z-router"
+}

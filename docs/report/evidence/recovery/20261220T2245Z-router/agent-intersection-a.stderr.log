@@ -1,0 +1,3 @@
+session closed with reason wamp.close.transport_lost [WAMP transport was lost without closing the session 8931495784051136 before]
+session closed with reason wamp.close.transport_lost [WAMP transport was lost without closing the session 5315674456581729 before]
+session closed with reason wamp.close.transport_lost [WAMP transport was lost without closing the session 6821973992606306 before]

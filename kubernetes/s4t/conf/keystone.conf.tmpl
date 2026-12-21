@@ -1,0 +1,14 @@
+# Rendered into Secret s4t-config by scripts/s4t_deploy.sh (never committed rendered).
+[DEFAULT]
+debug = false
+[database]
+connection = mysql+pymysql://keystone:${KEYSTONE_DB_PASSWORD}@iotronic-db.default.svc.cluster.local/keystone
+[token]
+provider = fernet
+expiration = 3600
+[fernet_tokens]
+key_repository = /etc/keystone/fernet-keys
+[auth]
+methods = password,token
+[cache]
+enabled = false

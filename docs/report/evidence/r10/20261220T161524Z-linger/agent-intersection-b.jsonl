@@ -1,0 +1,7 @@
+{"authrole": "agent-intersection-b", "domain": "intersection-b", "event": "joined", "session": 8515080182245552, "t": 4.16}
+{"event": "registered", "inventory": ["sensor-b"], "t": 4.19}
+{"active": [], "event": "state", "outcome": "ok", "t": 4.24}
+{"event": "install", "flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "revision": 26, "role": "source", "source": "intersection-b/sensor-b", "t": 6.21, "target": "remote-input-1"}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 3.98, "revision": 26, "role": "source"}], "event": "state", "outcome": "ok", "t": 6.22}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 26, "role": "source"}], "event": "state", "outcome": "ok", "t": 8.21}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 4.98, "revision": 26, "role": "source"}], "event": "state", "outcome": "ok", "t": 10.22}

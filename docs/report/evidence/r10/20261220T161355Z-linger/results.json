@@ -1,0 +1,47 @@
+{
+ "complete": true,
+ "level": "integrated, local host; reference agents on loopback, not Windows agents",
+ "results": [
+  {
+   "checks": {
+    "Device Ready+Synced": true,
+    "IOFlow Configured": false,
+    "all pods ready": true,
+    "board eligible before agents": true,
+    "coordinator ready after boot": true,
+    "fail-closed while evidence source down (no start on stale/absent evidence)": true,
+    "flow configured": true,
+    "k3s active": true,
+    "linger enabled": true,
+    "units active without a login": true
+   },
+   "expected": "units start at boot without login; flow recovers once agents connect",
+   "kind": "integration (real wsl --shutdown, run by the user)",
+   "observed": {
+    "coordinator": {
+     "fail_closed_exits": 16,
+     "first_ready_after_boot": "2026-12-20 17:11:57",
+     "reason": [
+      "federation.errors.FailClosedError: integrated profile: board evidence source not usable (SourceUnavailable: URLError)"
+     ]
+    },
+    "eligibility_after": "eligible",
+    "eligibility_before": "eligible",
+    "ioflow": "Configured/24",
+    "revision": 24,
+    "seconds_agents_to_configured": 5.6,
+    "seconds_boot_to_active": {
+     "k3s": 39.0,
+     "sdio-coordinator": 102.0,
+     "sdio-crossbar": 39.0,
+     "sdio-reconciler": 102.0
+    },
+    "seconds_to_ioflow_configured": -1.0,
+    "seconds_total": 68.3
+   },
+   "result": "FAIL",
+   "test": "Ubuntu/WSL restart (linger)"
+  }
+ ],
+ "run_id": "20261220T161355Z-linger"
+}

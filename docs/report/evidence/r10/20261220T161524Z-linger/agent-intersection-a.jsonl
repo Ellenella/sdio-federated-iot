@@ -1,0 +1,7 @@
+{"authrole": "agent-intersection-a", "domain": "intersection-a", "event": "joined", "session": 3496786395648155, "t": 4.3}
+{"event": "registered", "inventory": ["remote-input-1", "remote-input-2"], "t": 4.32}
+{"event": "install", "flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "revision": 26, "role": "destination", "source": "intersection-b/sensor-b", "t": 4.33, "target": "remote-input-1"}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 6.98, "revision": 26, "role": "destination"}], "event": "state", "outcome": "ok", "t": 4.35}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 7.98, "revision": 26, "role": "destination"}], "event": "state", "outcome": "ok", "t": 6.34}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 7.98, "revision": 26, "role": "destination"}], "event": "state", "outcome": "ok", "t": 8.35}
+{"active": [{"flow": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e", "remaining_s": 7.99, "revision": 26, "role": "destination"}], "event": "state", "outcome": "ok", "t": 10.34}

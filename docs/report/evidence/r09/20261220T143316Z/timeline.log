@@ -1,0 +1,14 @@
+14:33:16.090 run 20261220T143316Z start (profile: integrated, local K3s only)
+14:33:17.863 0 pins recorded
+14:33:28.521 1 baseline: device={"name": "sdio-r09-board-1", "uid": "178a76b8-f0e3-4b05-8dac-166e66655869", "generation": 2, "uuid": "6ea93a59-c19a-4084-bcf4-c2373d54a6c1", "external_name": "sdio-r09-board-1", "Ready": "True", "Synced": "True"} board_status=online
+14:33:36.222 2 provider restarted; waiting 75 s (2.5 x poll interval 30 s)
+14:34:56.494 2 restart: boards_named_before=1 after=1 uuid_before=6ea93a59-c19a-4084-bcf4-c2373d54a6c1 uuid_after=6ea93a59-c19a-4084-bcf4-c2373d54a6c1 PASS
+14:34:56.764 3 Lightning Rod scaled to 0
+14:35:34.680 3 board status=offline after 35.6s; device={"name": "sdio-r09-board-1", "uid": "178a76b8-f0e3-4b05-8dac-166e66655869", "generation": 2, "uuid": "6ea93a59-c19a-4084-bcf4-c2373d54a6c1", "external_name": "sdio-r09-board-1", "Ready": "True", "Synced": "True"}
+14:36:22.820 3 +40 s (> 1 poll): device={"name": "sdio-r09-board-1", "uid": "178a76b8-f0e3-4b05-8dac-166e66655869", "generation": 2, "uuid": "6ea93a59-c19a-4084-bcf4-c2373d54a6c1", "external_name": "sdio-r09-board-1", "Ready": "True", "Synced": "True"} board=offline
+14:36:29.284 3 Lightning Rod restored; board online again after 6.2s
+14:36:39.986 4 disposable Device Ready after 7.6s uuid=b11efe60-06c8-4032-b20e-837ad9448202 board_status=registered
+14:36:43.327 4 code changed (C1->C2) visible in IoTronic after 2.8s
+14:36:50.037 4 code reverted (C2->C1) visible in IoTronic after 5.9s; uuid unchanged=yes
+14:37:10.584 5 disposable Device deleted after 14.3s; IoTronic board 404 after +2.1s; primary board still: online, count=1
+14:37:10.639 run 20261220T143316Z done

@@ -1,0 +1,146 @@
+{"authrole": "agent-intersection-a", "domain": "intersection-a", "event": "joined", "session": 8931495784051136, "t": 0.63}
+{"event": "registered", "inventory": ["input-upstream-traffic"], "poll_interval": 1.0, "session_id": "a7bce5c4-4beb-489a-b761-c1980ffdd1c8", "t": 0.65}
+{"active": [], "event": "state", "outcome": "ok", "t": 0.66}
+{"event": "install", "flow": "65715128-852b-4676-965a-4bc5cba2d64f", "ingress": "domains/intersection-a/federation/ingress/intersection-b/65715128-852b-4676-965a-4bc5cba2d64f/2", "revision": 2, "role": "destination", "source": "intersection-b/sensor-b", "t": 1.7, "target": "upstream-traffic"}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 8.94, "revision": 2, "role": "destination"}], "event": "state", "outcome": "ok", "t": 1.74}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.99, "revision": 2, "role": "destination"}], "event": "state", "outcome": "ok", "t": 2.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 6.99, "revision": 2, "role": "destination"}], "event": "state", "outcome": "ok", "t": 3.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 8.99, "revision": 2, "role": "destination"}], "event": "state", "outcome": "ok", "t": 4.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.99, "revision": 2, "role": "destination"}], "event": "state", "outcome": "ok", "t": 5.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 6.99, "revision": 2, "role": "destination"}], "event": "state", "outcome": "ok", "t": 6.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 7.66}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 6.0, "revision": 2, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 7.66}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 8.66}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 5.0, "revision": 2, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 8.66}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 9.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 4.0, "revision": 2, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 9.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 10.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 2.99, "revision": 2, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 10.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 11.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 1.99, "revision": 2, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 11.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 12.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 0.99, "revision": 2, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 12.67}
+{"event": "expired-locally", "flow": "65715128-852b-4676-965a-4bc5cba2d64f", "revision": 2, "role": "destination", "t": 13.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 13.67}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 13.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 14.67}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 14.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 15.68}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 15.68}
+{"authrole": "agent-intersection-a", "domain": "intersection-a", "event": "joined", "session": 5315674456581729, "t": 16.84}
+{"event": "registered", "inventory": ["input-upstream-traffic"], "poll_interval": 1.0, "session_id": "1ab47ba9-33c3-4c3e-bf7a-3b32026aa37c", "t": 16.86}
+{"active": [], "event": "state", "outcome": "ok", "t": 16.87}
+{"event": "install", "flow": "65715128-852b-4676-965a-4bc5cba2d64f", "ingress": "domains/intersection-a/federation/ingress/intersection-b/65715128-852b-4676-965a-4bc5cba2d64f/3", "revision": 3, "role": "destination", "source": "intersection-b/sensor-b", "t": 17.87, "target": "upstream-traffic"}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.98, "revision": 3, "role": "destination"}], "event": "state", "outcome": "ok", "t": 17.88}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.99, "revision": 3, "role": "destination"}], "event": "state", "outcome": "ok", "t": 18.87}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 6.99, "revision": 3, "role": "destination"}], "event": "state", "outcome": "ok", "t": 19.87}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.99, "revision": 3, "role": "destination"}], "event": "state", "outcome": "ok", "t": 20.87}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.99, "revision": 3, "role": "destination"}], "event": "state", "outcome": "ok", "t": 21.87}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.99, "revision": 3, "role": "destination"}], "event": "state", "outcome": "ok", "t": 22.88}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.99, "revision": 3, "role": "destination"}], "event": "state", "outcome": "ok", "t": 23.88}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 6.99, "revision": 3, "role": "destination"}], "event": "state", "outcome": "ok", "t": 24.88}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.99, "revision": 3, "role": "destination"}], "event": "state", "outcome": "ok", "t": 25.88}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 26.87}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.0, "revision": 3, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 26.87}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 27.87}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 6.0, "revision": 3, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 27.87}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 28.87}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 5.0, "revision": 3, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 28.87}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 29.88}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 3.99, "revision": 3, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 29.88}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 30.88}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 2.99, "revision": 3, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 30.88}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 31.88}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 1.99, "revision": 3, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 31.88}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 32.88}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 0.99, "revision": 3, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 32.88}
+{"event": "expired-locally", "flow": "65715128-852b-4676-965a-4bc5cba2d64f", "revision": 3, "role": "destination", "t": 33.88}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 33.88}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 33.88}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 34.88}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 34.88}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 35.88}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 35.88}
+{"authrole": "agent-intersection-a", "domain": "intersection-a", "event": "joined", "session": 6821973992606306, "t": 37.61}
+{"event": "registered", "inventory": ["input-upstream-traffic"], "poll_interval": 1.0, "session_id": "77772d44-0cb4-4eeb-8367-a3c285a12ac7", "t": 37.65}
+{"active": [], "event": "state", "outcome": "ok", "t": 37.66}
+{"event": "install", "flow": "65715128-852b-4676-965a-4bc5cba2d64f", "ingress": "domains/intersection-a/federation/ingress/intersection-b/65715128-852b-4676-965a-4bc5cba2d64f/4", "revision": 4, "role": "destination", "source": "intersection-b/sensor-b", "t": 38.66, "target": "upstream-traffic"}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 8.97, "revision": 4, "role": "destination"}], "event": "state", "outcome": "ok", "t": 38.68}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.98, "revision": 4, "role": "destination"}], "event": "state", "outcome": "ok", "t": 39.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 8.99, "revision": 4, "role": "destination"}], "event": "state", "outcome": "ok", "t": 40.66}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.99, "revision": 4, "role": "destination"}], "event": "state", "outcome": "ok", "t": 41.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 6.98, "revision": 4, "role": "destination"}], "event": "state", "outcome": "ok", "t": 42.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 8.99, "revision": 4, "role": "destination"}], "event": "state", "outcome": "ok", "t": 43.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.99, "revision": 4, "role": "destination"}], "event": "state", "outcome": "ok", "t": 44.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 8.99, "revision": 4, "role": "destination"}], "event": "state", "outcome": "ok", "t": 45.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.98, "revision": 4, "role": "destination"}], "event": "state", "outcome": "ok", "t": 46.68}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 47.66}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.0, "revision": 4, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 47.66}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 48.66}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 6.0, "revision": 4, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 48.66}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 49.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 5.0, "revision": 4, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 49.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 50.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 3.99, "revision": 4, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 50.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 51.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 2.99, "revision": 4, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 51.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 52.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 1.99, "revision": 4, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 52.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 53.67}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 0.99, "revision": 4, "role": "destination"}], "event": "state", "outcome": "exception:TransportLost", "t": 53.67}
+{"event": "expired-locally", "flow": "65715128-852b-4676-965a-4bc5cba2d64f", "revision": 4, "role": "destination", "t": 54.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 54.67}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 54.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 55.67}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 55.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 56.67}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 56.67}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 57.68}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 57.68}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 58.68}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 58.68}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 59.68}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 59.68}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 60.68}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 60.68}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 61.68}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 61.68}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 62.68}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 62.68}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 63.68}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 63.68}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 64.69}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 64.69}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 65.69}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 65.69}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 66.69}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 66.69}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 67.69}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 67.69}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 68.69}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 68.69}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 69.69}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 69.69}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 70.69}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 70.69}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 71.69}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 71.69}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 72.7}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 72.7}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 73.7}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 73.7}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 74.7}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 74.7}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 75.7}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 75.7}
+{"event": "poll-not-authoritative", "outcome": "exception:TransportLost", "t": 76.7}
+{"active": [], "event": "state", "outcome": "exception:TransportLost", "t": 76.7}
+{"authrole": "agent-intersection-a", "domain": "intersection-a", "event": "joined", "session": 8812774480686004, "t": 77.96}
+{"event": "registered", "inventory": ["input-upstream-traffic"], "poll_interval": 1.0, "session_id": "dea0a4d8-da11-4088-9e92-46c3131def8d", "t": 77.98}
+{"active": [], "event": "state", "outcome": "ok", "t": 77.99}
+{"active": [], "event": "state", "outcome": "ok", "t": 79.0}
+{"event": "install", "flow": "65715128-852b-4676-965a-4bc5cba2d64f", "ingress": "domains/intersection-a/federation/ingress/intersection-b/65715128-852b-4676-965a-4bc5cba2d64f/5", "revision": 5, "role": "destination", "source": "intersection-b/sensor-b", "t": 80.02, "target": "upstream-traffic"}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.95, "revision": 5, "role": "destination"}], "event": "state", "outcome": "ok", "t": 80.04}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.98, "revision": 5, "role": "destination"}], "event": "state", "outcome": "ok", "t": 81.01}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 6.98, "revision": 5, "role": "destination"}], "event": "state", "outcome": "ok", "t": 82.01}
+{"active": [{"flow": "65715128-852b-4676-965a-4bc5cba2d64f", "remaining_s": 7.99, "revision": 5, "role": "destination"}], "event": "state", "outcome": "ok", "t": 83.01}

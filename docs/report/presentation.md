@@ -34,6 +34,13 @@ About 20 minutes: 8 minutes of slides, 12 minutes of live demo. Three presenters
 4. Only then is the **source** offered to B; B ACKs and starts forwarding.
 5. Every grant is a **lease** of 1–10 s, renewed on each poll. If renewals stop, the agents remove the route themselves.
 
+### Slide 4b: Infrastructure decides eligibility
+
+- **Kubernetes → Crossplane → Stack4Things:** a Crossplane `Device` (`sdio-r09-board-1`) makes the provider create a real IoTronic board. Lightning-Rod connects it over verified TLS.
+- **Verified identity:** Device UID `178a76b8…` ↔ IoTronic board `6ea93a59…`. The operator binds it to `intersection-b/sensor-b`.
+- **Admission:** a grant needs all of these: Device allowlisted and Ready, the board ID matching what the provider recorded, IoTronic reporting `online`, and evidence less than 10 s old. Ready alone is not enough.
+- **Effect:** board offline, IoTronic down or mapping removed → no renewals → A falls back to local-only. Restore → a new revision.
+
 ### Slide 5: Safety rules
 
 - Broker A ACL: B's login may write **only** its ingress topic. Forged controller input and light commands are refused.
@@ -51,9 +58,13 @@ About 20 minutes: 8 minutes of slides, 12 minutes of live demo. Three presenters
 | Sensor fault | fallback 5.01–5.07 s |
 | Manager outage (×2) | local expiry 8.1 s; recovery 12.4 s / 13.0 s |
 | Peer ACL | every forbidden write refused |
-| Automated tests | A 470, B 479 passing |
+| Automated tests | A 470, B 479, Ubuntu 198 passing |
+| Board identity on the live flow | r29–r35 all granted on Device `178a76b8…` ↔ board `6ea93a59…` |
+| Provider restart | same board ID, no duplicate (×3) |
+| Board offline / mapping removed* | source grant cut 0.0 s / ≤ 0.5 s; new revision on restore |
+| IOFlow deleted* | board and Device untouched |
 
-All figures were measured on two PCs over the real LAN, with clocks synchronised.
+All figures were measured on two PCs over the real LAN, with clocks synchronised, except rows marked *: Ubuntu with reference agents and the real provider, IoTronic and Lightning-Rod.
 
 ### Slide 7: What we found
 
@@ -63,7 +74,9 @@ All figures were measured on two PCs over the real LAN, with clocks synchronised
 
 ### Slide 8: Limitations and next steps
 
-- Provider integration (Crossplane/Stack4Things) and the 10-minute independence run are not covered.
+- Provider failure cases (board offline, mapping removed) are verified on Ubuntu only. With the Windows agents only the positive path is evidenced so far.
+- The 10-minute independence run and an outage with WSL2 stopped are not covered.
+- A boot race (a slow Crossbar start left the coordinator down) was found and fixed; a Crossbar restart with the Windows agents is not yet tested.
 - Next steps:
   - more tolerance for control-path jitter;
   - resuming a still-offered revision;
@@ -87,7 +100,7 @@ Keep both PCs close to the phone hotspot and avoid other traffic on it. Say at t
 5. On A, open two windows that follow the logs:
    - `Get-Content logs\agent-a-live.log -Wait -Tail 5`
    - `Get-Content logs\<run>-traffic_controller.jsonl -Wait | Select-String controller_mode`
-6. On Ubuntu (WSL terminal, in `~/DS/sdio-federated-iot`), check that all three units are active, then keep the IOFlow status on screen:
+6. On Ubuntu (WSL terminal, in `~/DS/sdio-federated-iot`), check that all three units are active. If a unit is still `inactive` about 2 minutes after a WSL restart, start it (`demo-runbook.md` §0). Then keep the IOFlow status on screen:
 
    ```bash
    systemctl --user is-active sdio-crossbar sdio-coordinator sdio-reconciler
@@ -100,7 +113,13 @@ Keep both PCs close to the phone hotspot and avoid other traffic on it. Say at t
 1. **Architecture (2 min).** Show slide 3. Data goes straight from B to A; the manager only grants and revokes. The local loops never depend on it.
 2. **The flow is live (2 min).**
    - On A, point at `poll ok: 1 assignment(s) [('destination', …)]`, and at the controller in `LOCAL_PLUS_REMOTE` with a longer green time.
-   - On Ubuntu, the IOFlow is `Ready` with `dataFresh=true`.
+   - On Ubuntu, the IOFlow is `Configured` with `dataFresh=true`.
+2b. **Infrastructure identity (2 min).** On Ubuntu, show the chain from Kubernetes to IoTronic to the flow (`demo-runbook.md` §§2–4, §6):
+   - `kubectl get devices.iot.s4t.crossplane.io` → `sdio-r09-board-1  True  True`;
+   - `scripts/s4t_api.sh boards` → the same board ID, `online`;
+   - `sdio_operator.py status intersection-b sensor-b` → `eligible true`, the flow `configured`.
+
+   Optional, only if both Windows operators agree beforehand (rehearsed only with reference agents): remove the mapping and restore it (`demo-runbook.md` §7). A falls back, then recovers on a new revision.
 3. **Security (1 min).** Describe the peer ACL test: B's login can write only its ingress topic, and forged controller input and light commands were refused. Don't run it live.
 4. **Revoke (2 min).**
    - Ubuntu disables the IOFlow:

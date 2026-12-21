@@ -1,0 +1,18 @@
+{
+ "run_id": "20261220T191133Z",
+ "level": "integrated, LAN, real Windows A/B agents (1099d88); management-side measurement only",
+ "services_stopped": ["sdio-coordinator"],
+ "services_not_touched": ["sdio-crossbar", "sdio-reconciler", "k3s", "stack4things", "wsl"],
+ "stop_requested_utc": "2026-12-20T19:11:34.454Z", "stop_returned_utc": "2026-12-20T19:11:35.033Z",
+ "start_requested_utc": "2026-12-20T19:12:35.259Z", "coordinator_ready_utc": "2026-12-20T19:12:37.034Z",
+ "routes_before_stop": [
+  {"role": "destination", "domain": "intersection-a", "revision": 30, "last_renewal_utc": "2026-12-20T19:11:34.157Z", "lease_s": 8, "upper_expiry_bound_utc": "2026-12-20T19:11:43.157Z"},
+  {"role": "source", "domain": "intersection-b", "revision": 30, "last_renewal_utc": "2026-12-20T19:11:34.000Z", "lease_s": 6, "upper_expiry_bound_utc": "2026-12-20T19:11:41.000Z"}],
+ "ioflow_during_outage": "Configured r30 configured=true dataFresh=true, unchanged (reconciler skipped every pass: not authoritative)",
+ "recovery_utc": {"register_a": "19:12:38.112", "register_b": "19:12:38.928", "rev30_expired": "19:12:48.050",
+   "dest_route_r31": "19:12:48.093", "dest_offer_earliest_kept": "19:12:48.288", "dest_install_ack": "19:12:48.303",
+   "source_route_r31": "19:12:48.303", "source_offer_earliest_kept": "19:12:49.081", "source_install_ack": "19:12:49.213",
+   "ioflow_configured_fresh": "19:12:50.800"},
+ "errors": "coordinator: SIGTERM shutdown, two expected stale_session warnings after start; no ERROR, no fail-closed. reconciler: 28 'reconcile pass skipped (not authoritative)' warnings during the outage. crossbar: nothing.",
+ "note": "script crashed after START; recovery reconstructed from logs, DB and recorder (see timeline.log)"
+}

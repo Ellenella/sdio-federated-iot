@@ -1,0 +1,46 @@
+# Example Ubuntu management configuration (NO secrets). Contract: provisional-ubuntu-v1.
+# Copy to /etc/sdio/management.toml (outside the repo) and adjust.
+
+[profile]
+# isolated | integrated. Integrated has NO approved BoardEvidenceSource yet and
+# fails closed at startup; it never silently downgrades to isolated.
+run_profile = "isolated"
+
+[wamp]
+realm = "sdio"
+# Coordinator/reconciler connect over the Unix-socket service transport,
+# NOT over the LAN listener (unix sockets are not reachable from Windows).
+coordinator_transport = "unix:/run/sdio/crossbar.sock"
+authid = "sdio-coordinator"
+ticket_env = "SDIO_TICKET_COORDINATOR"      # or ticket_file = "/etc/sdio/secrets/coordinator.ticket" (0600)
+ca_file = "/etc/sdio/tls/ca.crt"
+# What Windows A and B dial. The certificate SAN must contain this exact name.
+# Proposed (pending Windows A owner decision): a lab DNS name pinned in each
+# Windows hosts file, so DHCP address changes do not require re-issuing certs.
+public_wss_url = "wss://sdio-mgmt.lab:8443/ws"
+# Current Windows A LAN address as seen from WSL mirrored networking at Gate 0
+# (2026-12-17). The earlier 10.99.201.82 is NOT currently assigned.
+observed_bind_ip = "10.174.114.82"
+# Later in-cluster candidate (not exposed; mirrored NodePort exposure untested): 30443
+proposed_nodeport = 30443
+
+[sqlite]
+# Fail-closed on loss/corruption; create only with --init. Never expose on the LAN.
+path = "/var/lib/sdio/coordinator.sqlite3"
+
+[board]
+refresh_interval_s = 2.0
+evidence_ttl_s = 6.0
+
+[leases]
+default_endpoint_lease_s = 10
+max_endpoint_lease_s = 10
+max_poll_latency_s = 1.0
+upper_bound_margin_s = 1.0
+domain_liveness_s = 15.0
+intent_authority_ttl_s = 30.0
+
+[kubernetes]
+ioflow_group = "sdio.local"
+ioflow_version = "v1alpha1"
+ioflow_finalizer = "sdio.local/route-cleanup"

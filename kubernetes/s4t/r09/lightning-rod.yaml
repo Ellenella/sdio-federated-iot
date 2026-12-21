@@ -1,0 +1,67 @@
+# Virtual board for R09: one Lightning Rod pod bound to the Device created by
+# scripts/s4t_deploy.sh r09. ClusterIP-only peers; no Service, no exposure.
+# Hardening vs upstream: NOT privileged, no privilege escalation, server cert VERIFIED
+# against the internal S4T CA (upstream: skip_cert_verify = True, CERT_NONE; its verify path
+# is broken since it falls back to the cbor serializer, which the image lacks).
+# Secret s4t-lr-r09 (settings.json with the registration code) is created by the script.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lightning-rod-r09
+  labels: {app.kubernetes.io/part-of: sdio-s4t, app: lightning-rod-r09}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: lightning-rod-r09}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/part-of: sdio-s4t, app: lightning-rod-r09}
+    spec:
+      automountServiceAccountToken: false
+      initContainers:
+        - name: seed
+          image: docker.io/mdslab/lrod@sha256:ced3d53c277b0f71d7d26eb980b84f4cf40c8c4b9360aa4a7b2c41bbf1fc66e7
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              # Seed once per pod; LR rewrites settings.json after registration.
+              [ -f /etc-iotronic/settings.json ] && exit 0
+              # skip_cert_verify stays True: only that branch sets serializers=["json"] (the
+              # verify branch falls back to cbor, absent from the image). The main container
+              # re-enables verification inside that branch instead.
+              cp /etc/iotronic/iotronic.conf /etc-iotronic/iotronic.conf
+              grep -q '^skip_cert_verify = True$' /etc-iotronic/iotronic.conf
+              cp /seed/settings.json /etc-iotronic/settings.json
+              chmod 600 /etc-iotronic/settings.json
+          securityContext: {allowPrivilegeEscalation: false}
+          volumeMounts:
+            - {name: etc, mountPath: /etc-iotronic}
+            - {name: seed, mountPath: /seed, readOnly: true}
+      containers:
+        - name: lightning-rod
+          image: docker.io/mdslab/lrod@sha256:ced3d53c277b0f71d7d26eb980b84f4cf40c8c4b9360aa4a7b2c41bbf1fc66e7
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              # Turn the TLS context of the json transport into a VERIFYING one; refuse to start
+              # if the upstream code no longer matches.
+              F=/usr/local/lib/python3.7/site-packages/iotronic_lightningrod/lightningrod.py
+              sed -i 's/ctx\.check_hostname = False/ctx.check_hostname = True/; s/ctx\.verify_mode = ssl\.CERT_NONE/ctx.verify_mode = ssl.CERT_REQUIRED/' "$F"
+              grep -q 'ctx.check_hostname = True' "$F" && grep -q 'ctx.verify_mode = ssl.CERT_REQUIRED' "$F"
+              if grep -q 'CERT_NONE\|check_hostname = False' "$F"; then echo "TLS patch incomplete" >&2; exit 1; fi
+              exec startLR
+          env:
+            # LR's only TLS peer is the internal Crossbar: trust exactly the S4T CA.
+            - {name: SSL_CERT_FILE, value: /s4t-ca/ca.pem}
+          resources: {requests: {memory: 96Mi, cpu: 20m}, limits: {memory: 256Mi}}
+          securityContext: {privileged: false, allowPrivilegeEscalation: false}
+          volumeMounts:
+            - {name: etc, mountPath: /etc/iotronic}
+            - {name: s4t-ca, mountPath: /s4t-ca, readOnly: true}
+      volumes:
+        - {name: etc, emptyDir: {}}
+        - {name: seed, secret: {secretName: s4t-lr-r09, defaultMode: 0400}}
+        - name: s4t-ca
+          secret:
+            secretName: s4t-crossbar-tls
+            items: [{key: ca.pem, path: ca.pem}]

@@ -1,0 +1,24 @@
+2026-12-20T19:23:32.237Z pre: units {'sdio-crossbar': 'active', 'sdio-coordinator': 'active', 'sdio-reconciler': 'active'}; IOFlow {'phase': 'Configured', 'routeRevision': 33, 'configured': True, 'dataFresh': True, 'reason': 'destination and source ACKed current revision'}
+2026-12-20T19:23:32.237Z STOP requested (systemctl --user stop --job-mode=ignore-dependencies sdio-coordinator)
+2026-12-20T19:23:32.633Z stop returned; units {'sdio-crossbar': 'active', 'sdio-coordinator': 'inactive', 'sdio-reconciler': 'active'}
+2026-12-20T19:23:32.660Z route before stop: {"confirmed_lower_deadline_utc": "2026-12-20T19:23:38.187Z", "domain": "intersection-a", "last_renewal_served_utc": "2026-12-20T19:23:32.187Z", "last_served_lease_s": 8, "revision": 33, "role": "destination", "state": "active", "upper_expiry_bound_utc": "2026-12-20T19:23:41.187Z"}
+2026-12-20T19:23:32.661Z route before stop: {"confirmed_lower_deadline_utc": "2026-12-20T19:23:34.150Z", "domain": "intersection-b", "last_renewal_served_utc": "2026-12-20T19:23:32.150Z", "last_served_lease_s": 4, "revision": 33, "role": "source", "state": "active", "upper_expiry_bound_utc": "2026-12-20T19:23:37.150Z"}
+2026-12-20T19:23:33.091Z IOFlow status (coordinator DOWN): {'phase': 'Configured', 'routeRevision': 33, 'configured': True, 'dataFresh': True, 'reason': 'destination and source ACKed current revision'}
+2026-12-20T19:23:46.548Z IOFlow status (coordinator DOWN): {'phase': 'Degraded', 'routeRevision': 33, 'configured': True, 'dataFresh': False, 'reason': 'management unreachable'}
+2026-12-20T19:24:33.071Z START requested (systemctl --user start sdio-coordinator); returned, units {'sdio-crossbar': 'active', 'sdio-coordinator': 'active', 'sdio-reconciler': 'active'}
+2026-12-20T19:24:34.466Z coordinator READY (its own log line): 2026-12-20 20:24:34,466 sdio.coordinator.wamp INFO coordinator ready (contract sdio-spec-v1)
+2026-12-20T19:24:36.183Z IOFlow status (after start): {'phase': 'Denied', 'routeRevision': None, 'configured': False, 'dataFresh': False, 'reason': 'source domain not live: intersection-b'}
+2026-12-20T19:24:36.036Z intersection-a registered again (new session 51118de3)
+2026-12-20T19:24:36.230Z intersection-b registered again (new session 94943c6e)
+2026-12-20T19:24:38.456Z IOFlow status (after start): {'phase': 'Pending', 'routeRevision': None, 'configured': False, 'dataFresh': False, 'reason': 'waiting for previous revision removal/expiry'}
+2026-12-20T19:24:45.398Z destination route created for intersection-a (NEW revision 34)
+2026-12-20T19:24:45.512Z revision 33 routes terminal: {'destination': 'expired', 'source': 'expired'}
+2026-12-20T19:24:46.015Z IOFlow status (after start): {'phase': 'Pending', 'routeRevision': 34, 'configured': False, 'dataFresh': False, 'reason': 'destination offered (new revision)'}
+2026-12-20T19:24:46.226Z destination offered (earliest serve kept, lease 8 s)
+2026-12-20T19:24:46.245Z source route created for intersection-b (NEW revision 34)
+2026-12-20T19:24:46.481Z source offered (earliest serve kept, lease 5 s)
+2026-12-20T19:24:46.245Z destination install ACK from intersection-a
+2026-12-20T19:24:46.620Z source install ACK from intersection-b
+2026-12-20T19:24:48.419Z IOFlow status (after start): {'phase': 'Configured', 'routeRevision': 34, 'configured': True, 'dataFresh': False, 'reason': 'destination and source ACKed current revision'}
+2026-12-20T19:24:51.154Z IOFlow status (after start): {'phase': 'Configured', 'routeRevision': 34, 'configured': True, 'dataFresh': True, 'reason': 'destination and source ACKed current revision'}
+2026-12-20T19:24:51.154Z IOFlow Configured on the new revision with dataFresh=true

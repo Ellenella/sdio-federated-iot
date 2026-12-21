@@ -1,0 +1,30 @@
+{
+ "clock": "WSL wall clock, systemd-timesyncd NTP-synced; monotonic converted with one pair at t0",
+ "events_utc": {
+  "coordinator_observed": "2026-12-20T18:47:08.586Z",
+  "ioflow_cleanup_complete": "2026-12-20T18:47:12.798Z",
+  "last_renewal:destination": "2026-12-20T18:47:07.638Z",
+  "last_renewal:source": "2026-12-20T18:47:08.512Z",
+  "removal_ack:destination": "2026-12-20T18:47:08.671Z",
+  "removal_ack:source": "2026-12-20T18:47:09.579Z",
+  "terminal:destination": "2026-12-20T18:47:08.671Z",
+  "terminal:source": "2026-12-20T18:47:09.579Z"
+ },
+ "flow": "b-sensor-to-a-remote-1",
+ "flow_uid": "7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e",
+ "level": "integrated, LAN, real Windows A/B agents (commit 1099d88); management-side measurement only",
+ "patch_returned_after_s": 0.45,
+ "revision": 29,
+ "run_id": "20261220T184706Z",
+ "seconds_after_t0": {
+  "coordinator_observed": 1.266,
+  "ioflow_cleanup_complete": 5.478,
+  "last_renewal:destination": 0.318,
+  "last_renewal:source": 1.192,
+  "removal_ack:destination": 1.351,
+  "removal_ack:source": 2.259,
+  "terminal:destination": 1.351,
+  "terminal:source": 2.259
+ },
+ "t0_patch_submitted_utc": "2026-12-20T18:47:07.320Z"
+}

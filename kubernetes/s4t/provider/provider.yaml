@@ -1,0 +1,98 @@
+# In-cluster Stack4Things provider, source-pinned to MDSLab/S4T_auto_deploy_4Kubernetes@5653cbc
+# plus kubernetes/s4t/provider/sdio-secret-cache-scope.patch (Secret cache limited to the pod's
+# namespace; upstream watches Secrets cluster-wide). Built by scripts/s4t_deploy.sh build.
+# No Docker on this host -> no image build: the Go binary (sha256 recorded in the
+# annotation) is mounted read-only from a hostPath into a pinned distroless image.
+# Rendered by scripts/s4t_deploy.sh provider (@@BIN_DIR@@, @@BIN_SHA256@@).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: provider-s4t
+  namespace: sdio-s4t-provider
+  labels: {app.kubernetes.io/part-of: sdio-s4t}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sdio-provider-s4t
+  labels: {app.kubernetes.io/part-of: sdio-s4t}
+rules:
+  - apiGroups: ["iot.s4t.crossplane.io"]
+    resources: ["*"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+  - apiGroups: ["s4t.crossplane.io"]
+    resources: ["providerconfigs", "providerconfigs/status", "providerconfigusages", "storeconfigs"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sdio-provider-s4t
+  labels: {app.kubernetes.io/part-of: sdio-s4t}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: sdio-provider-s4t}
+subjects: [{kind: ServiceAccount, name: provider-s4t, namespace: sdio-s4t-provider}]
+---
+# Secret access ONLY in sdio-s4t-provider, which holds nothing but s4t-provider-creds.
+# list/watch are needed by the (patched, namespace-scoped) informer cache and cannot be
+# narrowed by resourceNames; the dedicated namespace is what bounds them.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sdio-provider-s4t-secrets
+  namespace: sdio-s4t-provider
+  labels: {app.kubernetes.io/part-of: sdio-s4t}
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sdio-provider-s4t-secrets
+  namespace: sdio-s4t-provider
+  labels: {app.kubernetes.io/part-of: sdio-s4t}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: sdio-provider-s4t-secrets}
+subjects: [{kind: ServiceAccount, name: provider-s4t, namespace: sdio-s4t-provider}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: provider-s4t
+  namespace: sdio-s4t-provider
+  labels: {app.kubernetes.io/part-of: sdio-s4t, app: provider-s4t}
+  annotations:
+    sdio.local/source: "github.com/MDSLab/S4T_auto_deploy_4Kubernetes@5653cbc3db5e7075814831a1fff14ffbf090d940+sdio-secret-cache-scope.patch"
+    sdio.local/binary-sha256: "@@BIN_SHA256@@"
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: provider-s4t}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/part-of: sdio-s4t, app: provider-s4t}
+      annotations:
+        sdio.local/binary-sha256: "@@BIN_SHA256@@"
+    spec:
+      serviceAccountName: provider-s4t
+      securityContext: {runAsNonRoot: true, runAsUser: 65532, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: provider
+          image: gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+          command: ["/provider/provider-s4t", "--poll=30s"]
+          env:
+            - name: POD_NAMESPACE
+              valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
+          resources: {requests: {memory: 64Mi, cpu: 20m}, limits: {memory: 256Mi}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: bin, mountPath: /provider, readOnly: true}
+      volumes:
+        - name: bin
+          hostPath: {path: "@@BIN_DIR@@", type: Directory}

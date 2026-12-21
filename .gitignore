@@ -70,3 +70,20 @@ tests/test_skills.py
 configs/mosquitto/passwords
 configs/mosquitto/*.local.*
 .claude/settings.local.json
+
+# Ubuntu management plane: runtime artifacts, secrets and local tooling
+*.sqlite3-*
+*.ticket
+tickets.env
+*.csr
+results/
+.crossbar/
+CLAUDE.local.md
+skills/
+plans/
+*claude*plan*
+*plan*claude*
+
+# Recorded evidence keeps its logs
+!docs/report/evidence/**/*.log
+!kubernetes/crds/*.local.yaml

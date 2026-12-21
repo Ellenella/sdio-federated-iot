@@ -22,10 +22,18 @@ dependencies = [
 dev = [
     "pytest>=8,<10",
 ]
+# Ubuntu management plane. Exact, tested pins: requirements-management.txt and requirements-lock.txt.
+wamp = ["autobahn>=23.0", "twisted>=22.0"]
+k8s = ["kubernetes>=28.0"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/sdio_federated_iot"]
+packages = ["src/sdio_federated_iot", "src/federation", "src/sdio", "src/integrations"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+pythonpath = ["src"]
+markers = [
+    "isolated: unit/mock tests — not R01-R10 or LAN evidence",
+    "hostmode: real Crossbar + coordinator on loopback/unix socket with throwaway creds — not R01-R10 or LAN evidence",
+]

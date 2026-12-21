@@ -1,0 +1,16 @@
+source_commit: 5653cbc3db5e7075814831a1fff14ffbf090d940
+source_clean: yes
+patch: sdio-secret-cache-scope.patch sha256=f91c9d7c43f64cb8ace21ccf26276fca32fe3c723249771931c322df02b5bda3
+binary_sha256: 7a5ced4af229b266dbac2bb03863e6c6d3f8b0117888f14a1c7ac5465bd514b9
+deployed_binary_annotation: 7a5ced4af229b266dbac2bb03863e6c6d3f8b0117888f14a1c7ac5465bd514b9
+go: go version go1.27.5 linux/amd64
+images (running):
+  catalog docker.io/mdslab/iotronic-keystone@sha256:8b45ec1ae042b681f390b66b938e1398fb81836d28e6b4581d2a0d80a3f38dc3
+  conductor docker.io/mdslab/iotronic-conductor@sha256:dd0bc870061e3852b1f52cfba813631d23418741486e54c0cb49a6ed9ba1f0f0
+  crossbar docker.io/crossbario/crossbar@sha256:bc193d9d4f20cd878113d66d538a085588533897ef99a0508ab558f5a2fe9a2e
+  keystone docker.io/mdslab/iotronic-keystone@sha256:8b45ec1ae042b681f390b66b938e1398fb81836d28e6b4581d2a0d80a3f38dc3
+  lightning-rod docker.io/mdslab/lrod@sha256:ced3d53c277b0f71d7d26eb980b84f4cf40c8c4b9360aa4a7b2c41bbf1fc66e7
+  mariadb docker.io/library/mariadb@sha256:75079c0fb96894284d00d035bc4bef94234814f6f6c28b79877bc69d3285d760
+  rabbitmq docker.io/library/rabbitmq@sha256:b6dd45cc35b36f9fbdb67abca650213998f52e24173f58ceb25c0c29c92105f6
+  wagent docker.io/mdslab/iotronic-wagent@sha256:c8c4eb410183d132509a74e9ac95d920003f0fddb048af40fbc26daa7e868fce
+  provider gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab

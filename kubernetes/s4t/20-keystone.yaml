@@ -1,0 +1,124 @@
+# Keystone (identity for IoTronic and the provider). ClusterIP only.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keystone
+  labels: {app.kubernetes.io/part-of: sdio-s4t, app: keystone}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: keystone}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/part-of: sdio-s4t, app: keystone}
+    spec:
+      containers:
+        - name: keystone
+          image: docker.io/mdslab/iotronic-keystone@sha256:8b45ec1ae042b681f390b66b938e1398fb81836d28e6b4581d2a0d80a3f38dc3
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -e
+              python3 - <<'PY'
+              import os, time, pymysql
+              for i in range(120):
+                  try:
+                      pymysql.connect(host="iotronic-db.default.svc.cluster.local", user="keystone",
+                                      password=os.environ["KEYSTONE_DB_PASSWORD"], database="keystone").close(); break
+                  except Exception as e:
+                      print("waiting for DB:", e.__class__.__name__); time.sleep(3)
+              else:
+                  raise SystemExit("DB not reachable")
+              PY
+              mkdir -p /etc/keystone/fernet-keys && chown keystone:keystone /etc/keystone/fernet-keys
+              keystone-manage db_sync
+              keystone-manage fernet_setup --keystone-user keystone --keystone-group keystone
+              keystone-manage credential_setup --keystone-user keystone --keystone-group keystone
+              URL=http://keystone.default.svc.cluster.local:5000/v3/
+              keystone-manage bootstrap --bootstrap-password "$S4T_ADMIN_PASSWORD" \
+                --bootstrap-admin-url $URL --bootstrap-internal-url $URL --bootstrap-public-url $URL \
+                --bootstrap-region-id RegionOne
+              exec apache2ctl -D FOREGROUND
+          env:
+            - name: KEYSTONE_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: s4t-secrets, key: KEYSTONE_DB_PASSWORD}}
+            - name: S4T_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: s4t-secrets, key: S4T_ADMIN_PASSWORD}}
+          ports: [{containerPort: 5000}]
+          resources: {requests: {memory: 192Mi, cpu: 50m}, limits: {memory: 512Mi}}
+          readinessProbe:
+            httpGet: {path: /v3, port: 5000}
+            initialDelaySeconds: 20
+            periodSeconds: 5
+          volumeMounts:
+            - {name: conf, mountPath: /etc/keystone/keystone.conf, subPath: keystone.conf, readOnly: true}
+            - {name: conf, mountPath: /etc/apache2/sites-enabled/keystone.conf, subPath: wsgi-keystone.conf, readOnly: true}
+      volumes:
+        - name: conf
+          secret: {secretName: s4t-config}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keystone
+  labels: {app.kubernetes.io/part-of: sdio-s4t}
+spec:
+  type: ClusterIP
+  selector: {app: keystone}
+  ports: [{name: api, port: 5000, targetPort: 5000}]
+---
+# One-shot catalog/users job (idempotent): iot service + endpoints, IoTronic roles,
+# the "iotronic" service user, and the read-only "sdio-reader" user for SDIO's adapter.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: keystone-catalog
+  labels: {app.kubernetes.io/part-of: sdio-s4t}
+spec:
+  backoffLimit: 20
+  template:
+    metadata:
+      labels: {app.kubernetes.io/part-of: sdio-s4t}
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: catalog
+          image: docker.io/mdslab/iotronic-keystone@sha256:8b45ec1ae042b681f390b66b938e1398fb81836d28e6b4581d2a0d80a3f38dc3
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              export OS_AUTH_URL=http://keystone.default.svc.cluster.local:5000/v3 OS_USERNAME=admin \
+                     OS_PROJECT_NAME=admin OS_USER_DOMAIN_NAME=Default OS_PROJECT_DOMAIN_NAME=Default \
+                     OS_IDENTITY_API_VERSION=3 OS_PASSWORD="$S4T_ADMIN_PASSWORD"
+              openstack token issue -f value -c id >/dev/null
+              openstack project show service >/dev/null 2>&1 || openstack project create --domain default service
+              for R in admin_iot_project manager_iot_project user_iot; do
+                openstack role show $R >/dev/null 2>&1 || openstack role create $R
+              done
+              openstack user show iotronic >/dev/null 2>&1 || openstack user create --domain default --password "$IOTRONIC_SERVICE_PASSWORD" iotronic
+              openstack user set --password "$IOTRONIC_SERVICE_PASSWORD" iotronic
+              openstack role add --project service --user iotronic admin
+              openstack role add --project admin --user admin admin_iot_project
+              openstack role add --project admin --user admin user_iot
+              # Read-only identity for SDIO BoardVerifier evidence (project named after the user).
+              openstack project show sdio-reader >/dev/null 2>&1 || openstack project create --domain default sdio-reader
+              openstack user show sdio-reader >/dev/null 2>&1 || openstack user create --domain default --password "$SDIO_READER_PASSWORD" sdio-reader
+              openstack user set --password "$SDIO_READER_PASSWORD" sdio-reader
+              openstack role add --project sdio-reader --user sdio-reader reader
+              openstack role add --project sdio-reader --user sdio-reader user_iot
+              IOT=$(openstack service list -f value -c ID -c Type | awk '$2=="iot"{print $1}' | head -1)
+              [ -n "$IOT" ] || IOT=$(openstack service create --name Iotronic -f value -c id iot)
+              for I in public internal admin; do
+                EP=$(openstack endpoint list --service $IOT --interface $I -f value -c ID | head -1)
+                U=http://iotronic-conductor.default.svc.cluster.local:8812
+                if [ -n "$EP" ]; then openstack endpoint set --url $U $EP; else openstack endpoint create --region RegionOne $IOT $I $U; fi
+              done
+              echo "catalog ready"
+          env:
+            - name: S4T_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: s4t-secrets, key: S4T_ADMIN_PASSWORD}}
+            - name: IOTRONIC_SERVICE_PASSWORD
+              valueFrom: {secretKeyRef: {name: s4t-secrets, key: IOTRONIC_SERVICE_PASSWORD}}
+            - name: SDIO_READER_PASSWORD
+              valueFrom: {secretKeyRef: {name: s4t-secrets, key: SDIO_READER_PASSWORD}}
+          resources: {limits: {memory: 256Mi}}

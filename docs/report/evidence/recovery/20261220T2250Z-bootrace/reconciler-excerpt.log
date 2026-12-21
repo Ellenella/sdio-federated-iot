@@ -1,0 +1,5 @@
+2026-12-20 23:42:37,549 sdio.reconciler INFO reconciler joined; full sync every 2.0s (epoch dc53813d1cc04daf9f9b70f3814499e5)
+2026-12-20 23:42:37,900 sdio.reconciler WARNING flow 65715128-852b-4676-965a-4bc5cba2d64f: ManagementUnreachable (0.0s) phase=Denied dataFresh=False
+2026-12-20 23:42:37,901 sdio.reconciler WARNING reconcile pass skipped (not authoritative): coordinator unreachable: ApplicationError(error=<wamp.error.no_such_procedure>
+2026-12-20 23:42:40,140 sdio.reconciler INFO coordinator reachable again after 2.4s
+2026-12-20 23:42:40,390 sdio.reconciler INFO flow 65715128-852b-4676-965a-4bc5cba2d64f phase=Denied rev=None reason=source domain not live: intersection-b

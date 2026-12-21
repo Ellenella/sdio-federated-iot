@@ -1,0 +1,10 @@
+Dec 20 23:42:23 Ellen systemd[354]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 20 23:42:28 Ellen systemd[354]: sdio-crossbar.service: Control process exited, code=exited, status=1/FAILURE
+Dec 20 23:42:28 Ellen systemd[354]: sdio-crossbar.service: Failed with result 'exit-code'.
+Dec 20 23:42:28 Ellen systemd[354]: Failed to start SDIO Crossbar WAMP router (management plane).
+Dec 20 23:42:28 Ellen systemd[354]: Started SDIO coordinator (route allocator, single SQLite writer).
+Dec 20 23:42:28 Ellen systemd[354]: Started SDIO IOFlow reconciler (single instance).
+Dec 20 23:42:31 Ellen systemd[354]: sdio-crossbar.service: Scheduled restart job, restart counter is at 1.
+Dec 20 23:42:31 Ellen systemd[354]: Stopped SDIO Crossbar WAMP router (management plane).
+Dec 20 23:42:31 Ellen systemd[354]: Starting SDIO Crossbar WAMP router (management plane)...
+Dec 20 23:42:37 Ellen systemd[354]: Started SDIO Crossbar WAMP router (management plane).

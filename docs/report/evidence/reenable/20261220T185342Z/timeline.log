@@ -1,0 +1,13 @@
+2026-12-20T18:53:42.888Z +  0.000s kubectl patch spec.enabled=true submitted (returned after 0.448s); flow uid 7c6582ec-32a2-470a-9d7b-2e75bc5a5c7e, previous revision 29
+2026-12-20T18:53:43.862Z +  0.975s IOFlow status: phase=Pending routeRevision=None dataFresh=False reason='disabled'
+2026-12-20T18:53:43.937Z +  1.050s coordinator stored the enabled intent
+2026-12-20T18:53:43.942Z +  1.054s destination route created for intersection-a (NEW revision 30)
+2026-12-20T18:53:44.538Z +  1.650s IOFlow status: phase=Pending routeRevision=30 dataFresh=False reason='destination offered (new revision)'
+2026-12-20T18:53:44.678Z +  1.790s destination offered in a poll (lease 10 s) [first observed serve]
+2026-12-20T18:53:44.702Z +  1.815s source route created for intersection-b (NEW revision 30)
+2026-12-20T18:53:44.804Z +  1.916s source offered in a poll (lease 10 s) [first observed serve]
+2026-12-20T18:53:44.702Z +  1.815s destination install ACK from intersection-a
+2026-12-20T18:53:44.905Z +  2.017s source install ACK from intersection-b
+2026-12-20T18:53:47.263Z +  4.376s IOFlow status: phase=Configured routeRevision=30 dataFresh=True reason='destination and source ACKed current revision'
+2026-12-20T18:53:47.263Z +  4.376s IOFlow Configured observed
+2026-12-20T18:53:47.263Z +  4.376s IOFlow dataFresh=true observed

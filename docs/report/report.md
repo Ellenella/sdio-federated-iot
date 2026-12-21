@@ -1,6 +1,9 @@
-# SDI/O-Based Federated IoT Resource Orchestration Using Kubernetes, Crossplane and Stack4Things: A Smart Traffic Management Case Study
+# SDI/O Based Federated IoT Resource Orchestration Using Kubernetes, Crossplane and Stack4Things: A Smart Traffic Management Case Study
 
 **Date:** 21 December 2026
+Course : Distributed system 
+by Heaven and Ellen 
+Advisor: Giuseppe Tricomi
 
 ## Abstract
 
@@ -10,7 +13,7 @@ The system was deployed across two physical Windows PCs and an Ubuntu management
 
 In the two-PC session, the destination accepted all 4,026 samples that its broker received from the source. The destination returned to local-only control 1.43 s after revocation and about 8 s after loss of the coordinator, while its local control loop kept running. The results show that infrastructure and I/O lifecycles can be joined in one declarative workflow. A ten-minute management outage and infrastructure failures with the Windows agents remain to be tested.
 
-**Keywords:** Internet of Things, software-defined I/O, federation, Kubernetes, Crossplane, Stack4Things, MQTT, WAMP, leases
+**Keywords:** Internet of Things, software defined I/O, federation, Kubernetes, Crossplane, Stack4Things, MQTT, WAMP, leases
 
 ## 1. Introduction
 

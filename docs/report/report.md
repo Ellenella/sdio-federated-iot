@@ -1,9 +1,9 @@
 # SDI/O Based Federated IoT Resource Orchestration Using Kubernetes, Crossplane and Stack4Things: A Smart Traffic Management Case Study
 
-**Date:** 21 December 2026
-**Course** : Distributed system 
-**Done by** : by Heaven and Ellen 
-**Advisor** : Giuseppe Tricomi
+**Date:** 21 December 2026 </br>
+**Course** : Distributed system </br> 
+**Done by** : by Heaven and Ellen </br>
+**Advisor** : Giuseppe Tricomi </br>
 
 ## Abstract
 
